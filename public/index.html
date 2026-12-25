@@ -610,8 +610,8 @@
 
       if (role === 'challenger' && myBoardId !== null && state.boards[myBoardId]) {
         const b = state.boards[myBoardId];
-        updateClockStyle(document.getElementById('c-white-name').textContent = `${state.proName} (White)`;
-        document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
+        document.getElementById('c-white-name').textContent = `${state.proName} (White)`;
+        updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
         updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
         document.getElementById('c-black-name').textContent = `#${b.id + 1} ${b.challengerName} (Black)`;
         document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? 'Waiting for Pro to start clocks...' : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : 'Waiting for Pro...')));
