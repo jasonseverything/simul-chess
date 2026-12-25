@@ -119,7 +119,7 @@ io.on('connection', (socket) => {
     try {
       const move = b.chess.move({ from, to, promotion: validPromo });
       if (!move) return;
-      b.lastMove = { from, to, by: role, captured: Boolean(move.captured), check: b.chess.inCheck() };
+      b.lastMove = { from, to, by: role, captured: Boolean(move.captured), check: b.chess.inCheck(), castle: move.flags.includes('k') || move.flags.includes('q'), promote: Boolean(move.promotion) };
       b.drawOfferBy = null;
       if (b.chess.isCheckmate()) {
         b.gameOver = true;

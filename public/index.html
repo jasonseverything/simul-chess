@@ -268,68 +268,25 @@
       'k': `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#181818" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#181818"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`
     };
 
-    let audioCtx = null, isMuted = false;
-    function getAudioCtx() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
+    let isMuted = false;
+    const CHESSCOM_SOUNDS = {
+      move: new Audio('https://chesscomfiles.com),
+      capture: new Audio('https://chesscomfiles.com),
+      check: new Audio('https://chesscomfiles.com),
+      castle: new Audio('https://chesscomfiles.com),
+      promote: new Audio('https://chesscomfiles.com),
+      gameover: new Audio('https://chesscomfiles.com),
+      tick: new Audio('https://chesscomfiles.com)
+    };
+    Object.values(CHESSCOM_SOUNDS).forEach(a => { a.preload = 'auto'; a.volume = 0.85; });
 
     function playChessSound(type = 'move') {
       if (isMuted) return;
       try {
-        const ctx = getAudioCtx();
-        const now = ctx.currentTime;
-        if (type === 'gameover') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + i * 0.07);
-            gain.gain.setValueAtTime(0.001, now + i * 0.07);
-            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.07 + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.45);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.46);
-          });
-        } else if (type === 'check') {
-          [880, 1174.66].forEach((freq, i) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + i * 0.06);
-            gain.gain.setValueAtTime(0.14, now + i * 0.06);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.25);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.26);
-          });
-        } else if (type === 'capture') {
-          [0, 0.035].forEach((offset, i) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(i === 0 ? 310 : 190, now + offset);
-            osc.frequency.exponentialRampToValueAtTime(55, now + offset + 0.065);
-            gain.gain.setValueAtTime(0.22, now + offset);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.065);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + offset); osc.stop(now + offset + 0.07);
-          });
-        } else if (type === 'tick') {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(980, now);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.04);
-        } else {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(250, now);
-          osc.frequency.exponentialRampToValueAtTime(75, now + 0.055);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.06);
-        }
+        const base = CHESSCOM_SOUNDS[type] || CHESSCOM_SOUNDS.move;
+        const sound = base.cloneNode();
+        sound.volume = base.volume;
+        sound.play().catch(() => {});
       } catch (e) {}
     }
 
@@ -649,7 +606,9 @@
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen) {
             if (b.lastMove && b.lastMove.check && soundToPlay !== 'gameover') soundToPlay = 'check';
-            else if (b.lastMove && b.lastMove.captured && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'capture';
+            else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
+            else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
+            else if (b.lastMove && b.lastMove.castle && !['gameover', 'check', 'promote', 'capture'].includes(soundToPlay)) soundToPlay = 'castle';
             else if (!soundToPlay) soundToPlay = 'move';
           } else if (!soundToPlay && state.matchStarted && !b.gameOver) {
             const myTurn = (role === 'pro' && b.turn === 'w') || (role === 'challenger' && myBoardId === b.id && b.turn === 'b');
