@@ -422,12 +422,16 @@
     }
 
     document.getElementById('join-pro-btn').onclick = () => {
+      socket.emit('joinPro');
+    };
+
+    socket.on('joinedPro', () => {
       role = 'pro'; renderedFens = {}; premoves = {};
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
       document.getElementById('pro-controls').classList.remove('hidden');
       if (latestState) renderState(latestState);
-    };
+    });
 
     document.getElementById('join-challenger-btn').onclick = () => {
       const name = document.getElementById('player-name').value;
@@ -495,6 +499,10 @@
       }
 
       if (!role) {
+        const proBtn = document.getElementById('join-pro-btn');
+        proBtn.disabled = state.proTaken;
+        proBtn.textContent = state.proTaken ? 'THE PRO Seat Taken' : 'Enter as THE PRO (All Boards)';
+
         const joinBtn = document.getElementById('join-challenger-btn');
         joinBtn.disabled = state.boards.length >= state.maxBoards;
         joinBtn.textContent = state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul';

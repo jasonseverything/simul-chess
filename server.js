@@ -13,6 +13,7 @@ const INITIAL_TIME = 300; // 5 minutes in seconds
 const MAX_BOARDS = 15;
 let matchStarted = false;
 let boards = [];
+let proSocketId = null;
 
 function createBoard(id, name, socketId) {
   return {
@@ -25,7 +26,7 @@ function createBoard(id, name, socketId) {
     status: matchStarted ? 'In Progress' : 'Ready',
     gameOver: false,
     lastMove: null,
-    drawOfferBy: null // 'pro' or 'challenger'
+    drawOfferBy: null
   };
 }
 
@@ -33,6 +34,7 @@ function getPublicState() {
   return {
     matchStarted,
     maxBoards: MAX_BOARDS,
+    proTaken: proSocketId !== null,
     boards: boards.map(b => ({
       id: b.id,
       fen: b.chess.fen(),
@@ -76,6 +78,13 @@ setInterval(() => {
 io.on('connection', (socket) => {
   socket.emit('stateUpdate', getPublicState());
 
+  socket.on('joinPro', () => {
+    if (proSocketId !== null) return;
+    proSocketId = socket.id;
+    socket.emit('joinedPro');
+    io.emit('stateUpdate', getPublicState());
+  });
+
   socket.on('joinSimul', ({ name }) => {
     if (boards.length >= MAX_BOARDS) return;
     const boardId = boards.length;
@@ -86,6 +95,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('startMatch', () => {
+    if (socket.id !== proSocketId) return;
     matchStarted = true;
     boards.forEach(b => {
       if (!b.gameOver) b.status = 'In Progress';
@@ -97,6 +107,7 @@ io.on('connection', (socket) => {
     const b = boards[boardId];
     if (!b || b.gameOver || !matchStarted) return;
 
+    if (role === 'pro' && socket.id !== proSocketId) return;
     const turn = b.chess.turn();
     if ((role === 'pro' && turn !== 'w') || (role === 'challenger' && turn !== 'b')) return;
 
@@ -105,7 +116,7 @@ io.on('connection', (socket) => {
       if (!move) return;
 
       b.lastMove = { from, to, by: role };
-      b.drawOfferBy = null; // Clear pending draw offer once a move is played
+      b.drawOfferBy = null;
 
       if (b.chess.isCheckmate()) {
         b.gameOver = true;
@@ -122,6 +133,7 @@ io.on('connection', (socket) => {
   socket.on('resign', ({ boardId, role }) => {
     const b = boards[boardId];
     if (!b || b.gameOver || !matchStarted) return;
+    if (role === 'pro' && socket.id !== proSocketId) return;
     b.gameOver = true;
     b.drawOfferBy = null;
     b.status = role === 'pro' ? `${b.challengerName} wins (Pro resigned)` : `Pro wins (${b.challengerName} resigned)`;
@@ -131,6 +143,7 @@ io.on('connection', (socket) => {
   socket.on('offerOrAcceptDraw', ({ boardId, role }) => {
     const b = boards[boardId];
     if (!b || b.gameOver || !matchStarted) return;
+    if (role === 'pro' && socket.id !== proSocketId) return;
 
     if (!b.drawOfferBy) {
       b.drawOfferBy = role;
@@ -143,10 +156,19 @@ io.on('connection', (socket) => {
   });
 
   socket.on('resetAll', () => {
+    if (socket.id !== proSocketId) return;
     matchStarted = false;
     boards = [];
+    proSocketId = null;
     io.emit('forceLobby');
     io.emit('stateUpdate', getPublicState());
+  });
+
+  socket.on('disconnect', () => {
+    if (socket.id === proSocketId) {
+      proSocketId = null;
+      io.emit('stateUpdate', getPublicState());
+    }
   });
 });
 
