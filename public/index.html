@@ -248,6 +248,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
+    let playedSignatures = new Set();
     let role = null, myBoardId = null, latestState = null;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, dragSource = null;
     let pendingPromotions = {}; playedSignatures.clear();
@@ -283,7 +284,6 @@
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
     let lastSoundTimestamp = 0;
-    let playedSignatures = new Set();
     function playChessSound(type = "move") {
       if (isMuted) return;
       const now = Date.now();
