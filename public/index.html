@@ -5,204 +5,192 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>15-Board Simul Blitz Chess</title>
   <style>
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: #1e293b;
+      --bg-elevated: #0f172a;
+      --border-subtle: #334155;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-emerald: #10b981;
+      --accent-emerald-hover: #059669;
+      --accent-crimson: #ef4444;
+      --accent-crimson-hover: #dc2626;
+      --accent-amber: #f59e0b;
+      --sq-light: #ebecd0;
+      --sq-dark: #739552;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #121212;
-      color: #f0f0f0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #162038 0%, var(--bg-base) 65%);
+      color: var(--text-primary);
       margin: 0;
-      padding: 12px;
+      padding: 14px;
+      min-height: 100vh;
       user-select: none;
       -webkit-user-select: none;
     }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #333;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      max-width: 1280px; margin: 0 auto 18px auto; padding: 12px 18px;
+      background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle); border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
+    .badge {
+      background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
     }
     button {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 11px 16px;
-      border-radius: 8px;
-      font-weight: bold;
-      font-size: 14px;
-      cursor: pointer;
-      touch-action: manipulation;
+      background: var(--accent-blue); color: white; border: none; padding: 11px 16px;
+      border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease;
     }
-    button:hover { background: #1d4ed8; }
-    button:disabled { background: #444; color: #888; cursor: not-allowed; }
-    button.danger { background: #dc2626; }
-    button.danger:hover { background: #b91c1c; }
-    button.success { background: #16a34a; }
-    button.success:hover { background: #15803d; }
-    button.secondary { background: #374151; }
-    button.secondary:hover { background: #4b5563; }
-
+    button:hover:not(:disabled) { background: var(--accent-blue-hover); transform: translateY(-1px); }
+    button:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    button.danger { background: var(--accent-crimson); }
+    button.danger:hover:not(:disabled) { background: var(--accent-crimson-hover); }
+    button.success { background: var(--accent-emerald); }
+    button.success:hover:not(:disabled) { background: var(--accent-emerald-hover); }
+    button.secondary { background: #334155; color: #e2e8f0; }
+    button.secondary:hover:not(:disabled) { background: #475569; }
     .board-actions { display: flex; gap: 8px; margin-top: 8px; }
-    .board-actions button { flex: 1; padding: 8px 10px; font-size: 13px; border-radius: 6px; }
-    #challenger-main .board-actions button { padding: 11px 12px; font-size: 15px; }
-
+    .board-actions button { flex: 1; padding: 7px 10px; font-size: 12px; border-radius: 7px; }
+    #challenger-main .board-actions button { padding: 11px 12px; font-size: 14px; }
     #lobby {
-      max-width: 500px;
-      margin: 20px auto;
-      background: #1e1e1e;
-      padding: 20px;
-      border-radius: 12px;
+      max-width: 500px; margin: 24px auto; background: var(--bg-surface); padding: 24px;
+      border-radius: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     }
+    #lobby h2 { margin: 0 0 16px 0; font-size: 20px; font-weight: 800; }
     .seat-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid #2e2e2e;
-      font-size: 14px;
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      margin-bottom: 6px; background: var(--bg-elevated); border: 1px solid #263348; border-radius: 10px; font-size: 14px;
     }
-    .join-bar { display: flex; gap: 8px; margin-bottom: 18px; }
+    .status-pill {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .join-bar { display: flex; gap: 8px; margin-bottom: 20px; }
     input {
-      flex: 1;
-      min-width: 0;
-      padding: 11px 12px;
-      border-radius: 8px;
-      border: 1px solid #444;
-      background: #121212;
-      color: white;
-      font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+      flex: 1; min-width: 0; padding: 11px 14px; border-radius: 9px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 16px; outline: none;
     }
-
-    /* Dynamic Pro Grid layouts */
-    #pro-grid { display: grid; gap: 12px; margin: 0 auto; justify-content: center; }
+    input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); }
+    #pro-grid { display: grid; gap: 14px; margin: 0 auto; justify-content: center; }
     #pro-grid.cols-1 { grid-template-columns: minmax(280px, 480px); }
     #pro-grid.cols-2 { grid-template-columns: repeat(2, minmax(260px, 420px)); }
     #pro-grid.cols-3 { grid-template-columns: repeat(3, minmax(220px, 340px)); }
     #pro-grid.cols-4 { grid-template-columns: repeat(4, minmax(190px, 280px)); }
     #pro-grid.cols-5 { grid-template-columns: repeat(5, minmax(170px, 240px)); }
-
-    #empty-pro-msg { text-align: center; color: #aaa; margin-top: 60px; font-size: 16px; padding: 0 16px; }
+    #empty-pro-msg { text-align: center; color: var(--text-muted); margin-top: 70px; font-size: 16px; padding: 0 16px; }
     .board-card {
-      background: #1e1e1e;
-      border: 3px solid #333;
-      border-radius: 10px;
-      padding: 8px;
-      transition: border-color 0.12s;
+      background: var(--bg-surface); border: 2px solid var(--border-subtle); border-radius: 14px;
+      padding: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .board-card.pro-turn { border-color: #f59e0b; box-shadow: 0 0 14px rgba(245, 158, 11, 0.35); }
-    .board-card.game-over { opacity: 0.7; border-color: #555; }
+    .board-card.pro-turn { border-color: var(--accent-amber); box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
+    .board-card.game-over { border-color: #475569; }
     .card-header, .card-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-      font-weight: bold;
-      margin: 4px 0;
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin: 4px 0; gap: 6px;
     }
+    .player-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .clock {
-      background: #000;
-      padding: 3px 7px;
-      border-radius: 5px;
-      font-family: monospace;
-      font-size: 15px;
+      background: var(--bg-elevated); border: 1px solid #334155; color: #cbd5e1;
+      padding: 3px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; flex-shrink: 0;
     }
-    .clock.active { background: #dc2626; color: #fff; }
-
-    /* Locked, jitter-free chessboard */
-    .chess-grid {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      margin: 6px auto;
-      border: 2px solid #444;
-      touch-action: manipulation;
+    .clock.active { background: rgba(16, 185, 129, 0.2); border-color: var(--accent-emerald); color: #34d399; }
+    .clock.active.low-time { background: var(--accent-crimson); border-color: #fca5a5; color: #fff; animation: pulseClock 1s infinite; }
+    @keyframes pulseClock { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .board-stage {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; margin: 6px auto;
+      border-radius: 6px; overflow: hidden; border: 2px solid #334155;
     }
-    #challenger-main .chess-grid { max-width: 420px; }
-    .sq {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      aspect-ratio: 1 / 1;
-      position: relative;
-      touch-action: manipulation;
-    }
-    #spectator-grid .sq { cursor: default; }
-    .sq.light { background: #ebecd0; }
-    .sq.dark { background: #739552; }
+    #challenger-main .board-stage { max-width: 420px; }
+    .chess-grid { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; height: 100%; touch-action: manipulation; }
+    .sq { display: flex; align-items: center; justify-content: center; cursor: pointer; aspect-ratio: 1 / 1; position: relative; touch-action: manipulation; }
+    #spectator-grid .sq, #lobby-spectator-grid .sq { cursor: default; }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
     .sq.selected { background: #f5f682 !important; }
     .sq.last-move { background: #b9ca43 !important; }
-    .sq.premove { background: #e05252 !important; }
-
-    .piece-wrap {
-      width: 88%;
-      height: 88%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none; /* Prevents mobile Safari/Chrome from grabbing/jittering SVG */
-    }
+    .sq.premove { background: #ef4444 !important; }
+    .coord-rank { position: absolute; top: 2px; left: 3px; font-size: 9px; font-weight: 800; line-height: 1; pointer-events: none; }
+    .coord-file { position: absolute; bottom: 2px; right: 3px; font-size: 9px; font-weight: 800; line-height: 1; pointer-events: none; }
+    .sq.light .coord-rank, .sq.light .coord-file { color: var(--sq-dark); }
+    .sq.dark .coord-rank, .sq.dark .coord-file { color: var(--sq-light); }
+    #pro-grid.cols-4 .coord-rank, #pro-grid.cols-4 .coord-file, #pro-grid.cols-5 .coord-rank, #pro-grid.cols-5 .coord-file,
+    #spectator-grid .coord-rank, #spectator-grid .coord-file, #lobby-spectator-grid .coord-rank, #lobby-spectator-grid .coord-file { display: none; }
+    .legal-dot { width: 30%; height: 30%; border-radius: 50%; background: rgba(15, 23, 42, 0.28); pointer-events: none; }
+    .legal-capture-ring { position: absolute; inset: 6%; border-radius: 50%; border: 4px solid rgba(15, 23, 42, 0.28); pointer-events: none; }
+    .piece-wrap { width: 86%; height: 86%; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
     .piece-wrap svg { width: 100%; height: 100%; pointer-events: none; }
-
-    /* Challenger Layout + Live Other Boards */
-    #challenger-view { max-width: 1100px; margin: 4px auto; }
-    #challenger-main {
-      max-width: 450px;
-      margin: 0 auto 20px auto;
-      background: #1e1e1e;
-      padding: 12px;
-      border-radius: 12px;
-      border: 2px solid #333;
+    .gameover-banner {
+      position: absolute; inset: 0; background: rgba(11, 17, 32, 0.72); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; z-index: 10;
     }
-    #spectator-section { border-top: 1px solid #333; padding-top: 14px; }
-    #spectator-grid, #lobby-spectator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
-    #lobby-spectator-wrap { max-width: 1100px; margin: 20px auto; border-top: 1px solid #333; padding-top: 16px; }
-    #lobby-spectator-grid .sq { cursor: default; }
+    .gameover-pill {
+      background: var(--bg-surface); border: 2px solid var(--accent-amber); color: #fff;
+      padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 13px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    }
+    .promo-overlay {
+      position: absolute; inset: 0; background: rgba(11, 17, 32, 0.78); backdrop-filter: blur(3px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; z-index: 20;
+    }
+    .promo-title { font-size: 12px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.5px; }
+    .promo-choices { display: flex; gap: 6px; }
+    .promo-btn {
+      width: 48px; height: 48px; padding: 4px; background: #f8fafc; border: 2px solid var(--accent-amber);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .promo-btn:hover { background: #fef08a; transform: scale(1.06); }
+    .promo-btn svg { width: 100%; height: 100%; pointer-events: none; }
+    #challenger-view { max-width: 1150px; margin: 4px auto; }
+    #challenger-main {
+      max-width: 450px; margin: 0 auto 22px auto; background: var(--bg-surface); padding: 14px;
+      border-radius: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+    }
+    #spectator-section, #lobby-spectator-wrap { max-width: 1150px; margin: 20px auto; border-top: 1px solid var(--border-subtle); padding-top: 16px; }
+    #spectator-grid, #lobby-spectator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-top: 12px; }
     .hidden { display: none !important; }
-
-    /* Mobile-specific responsive rules */
     @media (max-width: 640px) {
       body { padding: 8px; }
+      header { padding: 10px 12px; }
       .join-bar { flex-direction: column; }
-      #pro-grid.cols-1,
-      #pro-grid.cols-2,
-      #pro-grid.cols-3,
-      #pro-grid.cols-4,
-      #pro-grid.cols-5 {
-        grid-template-columns: 1fr;
-        max-width: 440px;
-      }
+      #pro-grid.cols-1, #pro-grid.cols-2, #pro-grid.cols-3, #pro-grid.cols-4, #pro-grid.cols-5 { grid-template-columns: 1fr; max-width: 440px; }
       #challenger-main { padding: 10px; }
-      #spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      #spectator-grid, #lobby-spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .promo-btn { width: 42px; height: 42px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div><strong>SIMUL BLITZ CHESS</strong> <span id="player-counter" style="font-size:12px; color:#aaa; margin-left:6px;">(0 / 15)</span></div>
+    <div class="brand">
+      <span>♟️ SIMUL BLITZ CHESS</span>
+      <span id="player-counter" class="badge">0 / 15</span>
+    </div>
     <div id="pro-controls" class="hidden" style="display:flex; gap:8px;">
-      <button id="start-btn" class="success">Start Clocks</button>
+      <button id="start-btn" class="success">▶ Start Clocks</button>
       <button id="reset-btn" class="danger">Reset</button>
     </div>
   </header>
 
   <div id="lobby">
-    <h2 style="margin-top:0;">Join the Simul</h2>
+    <h2>Join the Simul</h2>
     <button id="join-pro-btn" style="width: 100%; margin-bottom: 18px;">Enter as THE PRO (All Boards)</button>
     <div class="join-bar">
       <input type="text" id="player-name" placeholder="Enter your name..." />
       <button id="join-challenger-btn" class="success">Join Simul</button>
     </div>
-    <div style="font-size:13px; color:#aaa; margin-bottom:6px;">Current Challengers:</div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.6px;">Current Challengers</div>
     <div id="seat-list"></div>
   </div>
 
   <div id="lobby-spectator-wrap" class="hidden">
-    <div style="font-size: 14px; font-weight: bold; color: #aaa;">LIVE SIMUL BOARDS (SPECTATING)</div>
+    <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.6px;">LIVE SIMUL BOARDS (SPECTATING)</div>
     <div id="lobby-spectator-grid"></div>
   </div>
 
@@ -211,10 +199,14 @@
 
   <div id="challenger-view" class="hidden">
     <div id="challenger-main">
-      <div class="card-header"><span>THE PRO (White)</span><span id="c-white-clock" class="clock">05:00</span></div>
-      <div id="challenger-board" class="chess-grid"></div>
-      <div class="card-footer"><span id="c-black-name">You (Black)</span><span id="c-black-clock" class="clock">05:00</span></div>
-      <p id="c-status" style="text-align: center; color: #f59e0b; font-weight: bold; margin: 8px 0; font-size: 14px;"></p>
+      <div class="card-header"><span class="player-label">THE PRO (White)</span><span id="c-white-clock" class="clock">05:00</span></div>
+      <div class="board-stage">
+        <div id="challenger-board" class="chess-grid"></div>
+        <div id="c-gameover" class="gameover-banner hidden"><div id="c-gameover-text" class="gameover-pill"></div></div>
+        <div id="c-promo" class="promo-overlay hidden"></div>
+      </div>
+      <div class="card-footer"><span id="c-black-name" class="player-label">You (Black)</span><span id="c-black-clock" class="clock">05:00</span></div>
+      <p id="c-status" style="text-align: center; color: var(--accent-amber); font-weight: 700; margin: 8px 0; font-size: 14px;"></p>
       <div class="board-actions">
         <button id="c-draw-btn" class="secondary">½ Offer Draw</button>
         <button id="c-resign-btn" class="danger">🏳️ Resign</button>
@@ -222,16 +214,16 @@
     </div>
 
     <div id="spectator-section" class="hidden">
-      <div style="font-size: 13px; font-weight: bold; color: #aaa;">OTHER CHALLENGERS LIVE</div>
+      <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.6px;">OTHER CHALLENGERS LIVE</div>
       <div id="spectator-grid"></div>
     </div>
   </div>
-
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
     let role = null, myBoardId = null, latestState = null;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, dragSource = null;
+    let pendingPromotions = {};
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     const SVG_PIECES = {
@@ -274,17 +266,62 @@
       return grid;
     }
 
+    function isPawnPromotionMove(boardData, from, to) {
+      const grid = parseFenBoard(boardData.fen);
+      const piece = grid[from];
+      if (!piece) return false;
+      return (piece === 'P' && to[1] === '8') || (piece === 'p' && to[1] === '1');
+    }
+
+    function finalizeMove(boardData, from, to, promotion = 'q') {
+      const isMyTurn = (role === 'pro' && boardData.turn === 'w') || (role === 'challenger' && boardData.turn === 'b');
+      if (isMyTurn) {
+        socket.emit('makeMove', { boardId: boardData.id, from, to, promotion, role });
+      } else {
+        premoves[boardData.id] = { from, to, promotion };
+      }
+      delete selectedSquares[boardData.id];
+      delete pendingPromotions[boardData.id];
+      renderedFens[boardData.id] = null;
+      if (latestState) renderState(latestState);
+    }
+
     function submitOrQueueMove(boardData, from, to) {
       if (from === to) return;
       const isMyTurn = (role === 'pro' && boardData.turn === 'w') || (role === 'challenger' && boardData.turn === 'b');
-      if (isMyTurn) {
-        socket.emit('makeMove', { boardId: boardData.id, from, to, role });
-      } else {
-        premoves[boardData.id] = { from, to };
+      if (isMyTurn && boardData.legalMoves) {
+        const legalForPiece = boardData.legalMoves[from] || [];
+        if (!legalForPiece.some(m => m.to === to)) {
+          delete selectedSquares[boardData.id];
+          renderedFens[boardData.id] = null;
+          if (latestState) renderState(latestState);
+          return;
+        }
       }
-      delete selectedSquares[boardData.id];
-      renderedFens[boardData.id] = null;
-      if (latestState) renderState(latestState);
+      if (isPawnPromotionMove(boardData, from, to)) {
+        pendingPromotions[boardData.id] = { from, to };
+        delete selectedSquares[boardData.id];
+        renderedFens[boardData.id] = null;
+        if (latestState) renderState(latestState);
+        return;
+      }
+      finalizeMove(boardData, from, to, 'q');
+    }
+
+    function renderPromoOverlay(overlayEl, boardData) {
+      const pending = pendingPromotions[boardData.id];
+      if (!pending) { overlayEl.classList.add('hidden'); overlayEl.innerHTML = ''; return; }
+      overlayEl.classList.remove('hidden');
+      const choices = role === 'pro' ? ['Q', 'R', 'B', 'N'] : ['q', 'r', 'b', 'n'];
+      overlayEl.innerHTML = `<div class="promo-title">PROMOTE PAWN</div><div class="promo-choices"></div>`;
+      const row = overlayEl.querySelector('.promo-choices');
+      choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'promo-btn';
+        btn.innerHTML = SVG_PIECES[ch];
+        btn.onclick = (e) => { e.stopPropagation(); finalizeMove(boardData, pending.from, pending.to, ch.toLowerCase()); };
+        row.appendChild(btn);
+      });
     }
 
     function drawChessboard(container, boardData, orientation, interactive = true) {
@@ -300,13 +337,14 @@
       const grid = parseFenBoard(boardData.fen);
       const files = orientation === 'white' ? ['a','b','c','d','e','f','g','h'] : ['h','g','f','e','d','c','b','a'];
       const ranks = orientation === 'white' ? [8,7,6,5,4,3,2,1] : [1,2,3,4,5,6,7,8];
+      const isMyTurn = interactive && ((role === 'pro' && boardData.turn === 'w') || (role === 'challenger' && boardData.turn === 'b'));
+      const legalTargets = (isMyTurn && selected && boardData.legalMoves && boardData.legalMoves[selected]) ? boardData.legalMoves[selected] : [];
 
       if (interactive) {
         container.oncontextmenu = (e) => {
           e.preventDefault();
-          if (premoves[boardData.id] || selectedSquares[boardData.id]) {
-            delete premoves[boardData.id];
-            delete selectedSquares[boardData.id];
+          if (premoves[boardData.id] || selectedSquares[boardData.id] || pendingPromotions[boardData.id]) {
+            delete premoves[boardData.id]; delete selectedSquares[boardData.id]; delete pendingPromotions[boardData.id];
             renderedFens[cacheKey] = null;
             if (latestState) renderState(latestState);
           }
@@ -314,8 +352,8 @@
       }
 
       container.innerHTML = '';
-      ranks.forEach(rank => {
-        files.forEach(file => {
+      ranks.forEach((rank, rIdx) => {
+        files.forEach((file, fIdx) => {
           const sqName = `${file}${rank}`, sqDiv = document.createElement('div');
           const isLight = (files.indexOf(file) + rank) % 2 !== 0;
           sqDiv.className = `sq ${isLight ? 'light' : 'dark'}`;
@@ -323,15 +361,23 @@
           if (selected === sqName) sqDiv.classList.add('selected');
           if (pm && (pm.from === sqName || pm.to === sqName)) sqDiv.classList.add('premove');
 
+          if (fIdx === 0) { const rSpan = document.createElement('span'); rSpan.className = 'coord-rank'; rSpan.textContent = rank; sqDiv.appendChild(rSpan); }
+          if (rIdx === 7) { const fSpan = document.createElement('span'); fSpan.className = 'coord-file'; fSpan.textContent = file; sqDiv.appendChild(fSpan); }
+
           const piece = grid[sqName];
           const isMyPiece = interactive && piece && ((role === 'pro' && piece === piece.toUpperCase()) || (role === 'challenger' && piece === piece.toLowerCase()));
+
+          const legalMoveObj = legalTargets.find(m => m.to === sqName);
+          if (legalMoveObj) {
+            const mark = document.createElement('div');
+            mark.className = (piece || legalMoveObj.captured) ? 'legal-capture-ring' : 'legal-dot';
+            sqDiv.appendChild(mark);
+          }
 
           if (piece) {
             const wrap = document.createElement('div');
             wrap.className = 'piece-wrap';
             wrap.innerHTML = SVG_PIECES[piece];
-
-            // Enable mouse drag-and-drop ONLY on non-touch desktop screens so touch screens stay rock-solid
             if (isMyPiece && !isTouchDevice) {
               wrap.style.pointerEvents = 'auto';
               wrap.draggable = true;
@@ -339,6 +385,7 @@
                 dragSource = { boardId: boardData.id, from: sqName };
                 selectedSquares[boardData.id] = sqName;
                 e.dataTransfer.setData('text/plain', sqName);
+                if (latestState) renderState(latestState);
               };
             }
             sqDiv.appendChild(wrap);
@@ -349,18 +396,11 @@
               sqDiv.ondragover = (e) => e.preventDefault();
               sqDiv.ondrop = (e) => {
                 e.preventDefault();
-                if (dragSource && dragSource.boardId === boardData.id) {
-                  submitOrQueueMove(boardData, dragSource.from, sqName);
-                  dragSource = null;
-                }
+                if (dragSource && dragSource.boardId === boardData.id) { submitOrQueueMove(boardData, dragSource.from, sqName); dragSource = null; }
               };
               sqDiv.onmousedown = (e) => { if (e.button === 0) handleSquareClick(boardData, sqName, piece); };
             } else {
-              // Clean, instant tap handler on mobile devices
-              sqDiv.ontouchstart = (e) => {
-                e.preventDefault();
-                handleSquareClick(boardData, sqName, piece);
-              };
+              sqDiv.ontouchstart = (e) => { e.preventDefault(); handleSquareClick(boardData, sqName, piece); };
             }
           }
           container.appendChild(sqDiv);
@@ -369,15 +409,11 @@
     }
 
     function handleSquareClick(boardData, sqName, piece) {
-      if (!latestState || !latestState.matchStarted || boardData.gameOver) return;
+      if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
       const currentSel = selectedSquares[boardData.id];
       const isMyPiece = piece && ((role === 'pro' && piece === piece.toUpperCase()) || (role === 'challenger' && piece === piece.toLowerCase()));
-
       if (!currentSel) {
-        if (premoves[boardData.id]) {
-          delete premoves[boardData.id];
-          renderedFens[boardData.id] = null;
-        }
+        if (premoves[boardData.id]) { delete premoves[boardData.id]; renderedFens[boardData.id] = null; }
         if (isMyPiece) selectedSquares[boardData.id] = sqName;
         renderState(latestState);
       } else if (currentSel === sqName) {
@@ -402,9 +438,13 @@
         card.className = 'board-card';
         card.id = `card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span id="p-name-${id}"></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
-          <div id="board-${id}" class="chess-grid"></div>
-          <div class="card-footer"><span id="p-status-${id}" style="font-size:12px; color:#aaa;">Waiting...</span><span id="p-wclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span id="p-name-${id}" class="player-label"></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
+          <div class="board-stage">
+            <div id="board-${id}" class="chess-grid"></div>
+            <div id="p-gameover-${id}" class="gameover-banner hidden"><div id="p-gameover-text-${id}" class="gameover-pill"></div></div>
+            <div id="p-promo-${id}" class="promo-overlay hidden"></div>
+          </div>
+          <div class="card-footer"><span id="p-status-${id}" style="font-size:12px; color:var(--text-muted);">Waiting...</span><span id="p-wclock-${id}" class="clock">05:00</span></div>
           <div class="board-actions">
             <button id="p-draw-${id}" class="secondary" onclick="triggerDraw(${id})">½ Draw</button>
             <button id="p-resign-${id}" class="danger" onclick="triggerResign(${id})">🏳️ Resign</button>
@@ -423,18 +463,23 @@
         card = document.createElement('div');
         card.className = 'board-card';
         card.id = `${prefix}-card-${id}`;
-        card.innerHTML = `<div class="card-header"><span>PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div><div id="${prefix}-board-${id}" class="chess-grid"></div><div class="card-footer"><span id="${prefix}-name-${id}"></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div><div id="${prefix}-status-${id}" style="font-size:11px; color:#aaa; text-align:center;"></div>`;
+        card.innerHTML = `
+          <div class="card-header"><span class="player-label">PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
+          <div class="board-stage">
+            <div id="${prefix}-board-${id}" class="chess-grid"></div>
+            <div id="${prefix}-gameover-${id}" class="gameover-banner hidden"><div id="${prefix}-gameover-text-${id}" class="gameover-pill"></div></div>
+          </div>
+          <div class="card-footer"><span id="${prefix}-name-${id}" class="player-label"></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div>
+        `;
         container.appendChild(card);
       }
       return card;
     }
 
-    document.getElementById('join-pro-btn').onclick = () => {
-      socket.emit('joinPro');
-    };
+    document.getElementById('join-pro-btn').onclick = () => { socket.emit('joinPro'); };
 
     socket.on('joinedPro', () => {
-      role = 'pro'; renderedFens = {}; premoves = {};
+      role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {};
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
@@ -448,7 +493,7 @@
     };
 
     socket.on('joinedBoard', ({ boardId }) => {
-      role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {};
+      role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {}; pendingPromotions = {};
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
@@ -458,10 +503,8 @@
     });
 
     socket.on('forceLobby', () => {
-      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {};
-      proGrid.innerHTML = '';
-      specGrid.innerHTML = '';
-      lobbySpecGrid.innerHTML = '';
+      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
@@ -475,26 +518,23 @@
     function updateDrawButton(btn, boardData, myRole) {
       const active = latestState && latestState.matchStarted && !boardData.gameOver;
       btn.disabled = !active;
-      if (!active) {
-        btn.className = 'secondary';
-        btn.textContent = '½ Draw';
-      } else if (boardData.drawOfferBy === myRole) {
-        btn.className = 'secondary';
-        btn.textContent = '½ Offered...';
-      } else if (boardData.drawOfferBy && boardData.drawOfferBy !== myRole) {
-        btn.className = 'success';
-        btn.textContent = '✓ Accept Draw!';
-      } else {
-        btn.className = 'secondary';
-        btn.textContent = '½ Offer Draw';
-      }
+      if (!active) { btn.className = 'secondary'; btn.textContent = '½ Draw'; }
+      else if (boardData.drawOfferBy === myRole) { btn.className = 'secondary'; btn.textContent = '½ Offered...'; }
+      else if (boardData.drawOfferBy && boardData.drawOfferBy !== myRole) { btn.className = 'success'; btn.textContent = '✓ Accept Draw!'; }
+      else { btn.className = 'secondary'; btn.textContent = '½ Offer Draw'; }
+    }
+
+    function updateClockStyle(el, isRunning, seconds) {
+      el.textContent = formatTime(seconds);
+      el.classList.toggle('active', isRunning);
+      el.classList.toggle('low-time', isRunning && seconds <= 30);
     }
 
     function renderState(state) {
       if (latestState && state.boards.some((b, idx) => latestState.boards[idx] && b.fen !== latestState.boards[idx].fen)) playMoveSound();
       latestState = state;
 
-      document.getElementById('player-counter').textContent = `(${state.boards.length} / ${state.maxBoards})`;
+      document.getElementById('player-counter').textContent = `${state.boards.length} / ${state.maxBoards}`;
 
       if (role && state.matchStarted) {
         state.boards.forEach(b => {
@@ -504,7 +544,7 @@
           if (isMyTurn) {
             delete premoves[b.id];
             renderedFens[b.id] = null;
-            socket.emit('makeMove', { boardId: b.id, from: pm.from, to: pm.to, role });
+            socket.emit('makeMove', { boardId: b.id, from: pm.from, to: pm.to, promotion: pm.promotion || 'q', role });
           }
         });
       }
@@ -520,10 +560,10 @@
         joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
 
         const seatList = document.getElementById('seat-list');
-        seatList.innerHTML = state.boards.length === 0 ? '<div style="color:#777; font-size:14px;">No challengers joined yet.</div>' : '';
+        seatList.innerHTML = state.boards.length === 0 ? '<div style="color:var(--text-muted); font-size:14px;">No challengers joined yet.</div>' : '';
         state.boards.forEach(b => {
           const row = document.createElement('div'); row.className = 'seat-row';
-          row.innerHTML = `<span><strong>Board #${b.id + 1}:</strong> ${b.challengerName}</span><span style="color:#16a34a;">${b.status}</span>`;
+          row.innerHTML = `<span><strong>#${b.id + 1}</strong> ${b.challengerName}</span><span class="status-pill">${b.status}</span>`;
           seatList.appendChild(row);
         });
 
@@ -531,13 +571,12 @@
         state.boards.forEach(b => {
           const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
           document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
-          document.getElementById(`ls-wclock-${b.id}`).textContent = formatTime(b.whiteTime);
-          document.getElementById(`ls-bclock-${b.id}`).textContent = formatTime(b.blackTime);
-          document.getElementById(`ls-status-${b.id}`).textContent = b.status;
+          updateClockStyle(document.getElementById(`ls-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
+          updateClockStyle(document.getElementById(`ls-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
+          document.getElementById(`ls-gameover-${b.id}`).classList.toggle('hidden', !b.gameOver);
+          document.getElementById(`ls-gameover-text-${b.id}`).textContent = b.status;
           lCard.classList.toggle('pro-turn', state.matchStarted && !b.gameOver && b.turn === 'b');
           lCard.classList.toggle('game-over', b.gameOver);
-          document.getElementById(`ls-wclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'w');
-          document.getElementById(`ls-bclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'b');
           drawChessboard(document.getElementById(`ls-board-${b.id}`), b, 'white', false);
         });
       }
@@ -550,13 +589,16 @@
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
           document.getElementById(`p-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
-          document.getElementById(`p-bclock-${b.id}`).textContent = formatTime(b.blackTime);
-          document.getElementById(`p-wclock-${b.id}`).textContent = formatTime(b.whiteTime);
+          updateClockStyle(document.getElementById(`p-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
+          updateClockStyle(document.getElementById(`p-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           document.getElementById(`p-status-${b.id}`).textContent = premoves[b.id] ? 'Premove queued!' : b.status;
+
+          document.getElementById(`p-gameover-${b.id}`).classList.toggle('hidden', !b.gameOver);
+          document.getElementById(`p-gameover-text-${b.id}`).textContent = b.status;
+          renderPromoOverlay(document.getElementById(`p-promo-${b.id}`), b);
+
           card.classList.toggle('pro-turn', state.matchStarted && !b.gameOver && b.turn === 'w');
           card.classList.toggle('game-over', b.gameOver);
-          document.getElementById(`p-wclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'w');
-          document.getElementById(`p-bclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'b');
 
           updateDrawButton(document.getElementById(`p-draw-${b.id}`), b, 'pro');
           document.getElementById(`p-resign-${b.id}`).disabled = !state.matchStarted || b.gameOver;
@@ -567,12 +609,14 @@
 
       if (role === 'challenger' && myBoardId !== null && state.boards[myBoardId]) {
         const b = state.boards[myBoardId];
-        document.getElementById('c-white-clock').textContent = formatTime(b.whiteTime);
-        document.getElementById('c-black-clock').textContent = formatTime(b.blackTime);
+        updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
+        updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
         document.getElementById('c-black-name').textContent = `#${b.id + 1} ${b.challengerName} (Black)`;
-        document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? 'Waiting for Pro to start clocks...' : (premoves[myBoardId] ? 'Premove queued! (Tap empty square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : 'Waiting for Pro...')));
-        document.getElementById('c-white-clock').classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'w');
-        document.getElementById('c-black-clock').classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'b');
+        document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? 'Waiting for Pro to start clocks...' : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : 'Waiting for Pro...')));
+
+        document.getElementById('c-gameover').classList.toggle('hidden', !b.gameOver);
+        document.getElementById('c-gameover-text').textContent = b.status;
+        renderPromoOverlay(document.getElementById('c-promo'), b);
 
         updateDrawButton(document.getElementById('c-draw-btn'), b, 'challenger');
         document.getElementById('c-resign-btn').disabled = !state.matchStarted || b.gameOver;
@@ -582,15 +626,14 @@
         const otherBoards = state.boards.filter(other => other.id !== myBoardId);
         document.getElementById('spectator-section').classList.toggle('hidden', otherBoards.length === 0);
         otherBoards.forEach(other => {
-          const sCard = ensureSpecCard(other.id);
+          const sCard = ensureSpecCard(other.id, 's', specGrid);
           document.getElementById(`s-name-${other.id}`).textContent = `#${other.id + 1} ${other.challengerName}`;
-          document.getElementById(`s-wclock-${other.id}`).textContent = formatTime(other.whiteTime);
-          document.getElementById(`s-bclock-${other.id}`).textContent = formatTime(other.blackTime);
-          document.getElementById(`s-status-${other.id}`).textContent = other.status;
+          updateClockStyle(document.getElementById(`s-wclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'w', other.whiteTime);
+          updateClockStyle(document.getElementById(`s-bclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'b', other.blackTime);
+          document.getElementById(`s-gameover-${other.id}`).classList.toggle('hidden', !other.gameOver);
+          document.getElementById(`s-gameover-text-${other.id}`).textContent = other.status;
           sCard.classList.toggle('pro-turn', state.matchStarted && !other.gameOver && other.turn === 'b');
           sCard.classList.toggle('game-over', other.gameOver);
-          document.getElementById(`s-wclock-${other.id}`).classList.toggle('active', state.matchStarted && !other.gameOver && other.turn === 'w');
-          document.getElementById(`s-bclock-${other.id}`).classList.toggle('active', state.matchStarted && !other.gameOver && other.turn === 'b');
           drawChessboard(document.getElementById(`s-board-${other.id}`), other, 'black', false);
         });
       }
