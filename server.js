@@ -14,6 +14,7 @@ const MAX_BOARDS = 15;
 let matchStarted = false;
 let boards = [];
 let proSocketId = null;
+let proName = 'THE PRO';
 
 function createBoard(id, name, socketId) {
   return {
@@ -46,6 +47,7 @@ function getPublicState() {
     matchStarted,
     maxBoards: MAX_BOARDS,
     proTaken: proSocketId !== null,
+    proName,
     boards: boards.map(b => ({
       id: b.id,
       fen: b.chess.fen(),
@@ -72,7 +74,7 @@ setInterval(() => {
       if (b.whiteTime === 0) { b.gameOver = true; b.status = `${b.challengerName} wins on time!`; }
     } else {
       b.blackTime = Math.max(0, b.blackTime - 1);
-      if (b.blackTime === 0) { b.gameOver = true; b.status = `Pro wins on time!`; }
+      if (b.blackTime === 0) { b.gameOver = true; b.status = `${proName} wins on time!`; }
     }
     updated = true;
   });
@@ -82,9 +84,11 @@ setInterval(() => {
 io.on('connection', (socket) => {
   socket.emit('stateUpdate', getPublicState());
 
-  socket.on('joinPro', () => {
+  socket.on('joinPro', (data) => {
     if (proSocketId !== null) return;
     proSocketId = socket.id;
+    const raw = data && data.name ? String(data.name) : '';
+    proName = raw.trim().slice(0, 15) || 'THE PRO';
     socket.emit('joinedPro');
     io.emit('stateUpdate', getPublicState());
   });
@@ -119,7 +123,7 @@ io.on('connection', (socket) => {
       b.drawOfferBy = null;
       if (b.chess.isCheckmate()) {
         b.gameOver = true;
-        b.status = turn === 'w' ? 'Pro wins by Checkmate!' : `${b.challengerName} wins by Checkmate!`;
+        b.status = turn === 'w' ? `${proName} wins by Checkmate!` : `${b.challengerName} wins by Checkmate!`;
       } else if (b.chess.isDraw()) {
         b.gameOver = true;
         b.status = 'Draw!';
@@ -134,7 +138,7 @@ io.on('connection', (socket) => {
     if (role === 'pro' && socket.id !== proSocketId) return;
     b.gameOver = true;
     b.drawOfferBy = null;
-    b.status = role === 'pro' ? `${b.challengerName} wins (Pro resigned)` : `Pro wins (${b.challengerName} resigned)`;
+    b.status = role === 'pro' ? `${b.challengerName} wins (${proName} resigned)` : `${proName} wins (${b.challengerName} resigned)`;
     io.emit('stateUpdate', getPublicState());
   });
 
@@ -152,6 +156,7 @@ io.on('connection', (socket) => {
     matchStarted = false;
     boards = [];
     proSocketId = null;
+    proName = 'THE PRO';
     io.emit('forceLobby');
     io.emit('stateUpdate', getPublicState());
   });

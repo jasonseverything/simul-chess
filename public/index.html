@@ -199,7 +199,7 @@
 
   <div id="challenger-view" class="hidden">
     <div id="challenger-main">
-      <div class="card-header"><span class="player-label">THE PRO (White)</span><span id="c-white-clock" class="clock">05:00</span></div>
+      <div class="card-header"><span id="c-white-name" class="player-label">THE PRO (White)</span><span id="c-white-clock" class="clock">05:00</span></div>
       <div class="board-stage">
         <div id="challenger-board" class="chess-grid"></div>
         <div id="c-gameover" class="gameover-banner hidden"><div id="c-gameover-text" class="gameover-pill"></div></div>
@@ -464,7 +464,7 @@
         card.className = 'board-card';
         card.id = `${prefix}-card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span class="player-label">PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span id="${prefix}-pro-name-${id}" class="player-label">PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
           <div class="board-stage">
             <div id="${prefix}-board-${id}" class="chess-grid"></div>
             <div id="${prefix}-gameover-${id}" class="gameover-banner hidden"><div id="${prefix}-gameover-text-${id}" class="gameover-pill"></div></div>
@@ -476,7 +476,7 @@
       return card;
     }
 
-    document.getElementById('join-pro-btn').onclick = () => { socket.emit('joinPro'); };
+    document.getElementById('join-pro-btn').onclick = () => { const name = document.getElementById('player-name').value; socket.emit('joinPro', { name }); };
 
     socket.on('joinedPro', () => {
       role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {};
@@ -552,7 +552,7 @@
       if (!role) {
         const proBtn = document.getElementById('join-pro-btn');
         proBtn.disabled = state.proTaken;
-        proBtn.textContent = state.proTaken ? 'THE PRO Seat Taken' : 'Enter as THE PRO (All Boards)';
+        proBtn.textContent = state.proTaken ? `PRO Taken (${state.proName})` : 'Enter as THE PRO (All Boards)';
 
         const joinBtn = document.getElementById('join-challenger-btn');
         const locked = state.matchStarted || state.boards.length >= state.maxBoards;
@@ -570,6 +570,7 @@
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
         state.boards.forEach(b => {
           const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
+          document.getElementById(`ls-pro-name-${b.id}`).textContent = state.proName;
           document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
           updateClockStyle(document.getElementById(`ls-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           updateClockStyle(document.getElementById(`ls-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
@@ -609,7 +610,8 @@
 
       if (role === 'challenger' && myBoardId !== null && state.boards[myBoardId]) {
         const b = state.boards[myBoardId];
-        updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
+        updateClockStyle(document.getElementById('c-white-name').textContent = `${state.proName} (White)`;
+        document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
         updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
         document.getElementById('c-black-name').textContent = `#${b.id + 1} ${b.challengerName} (Black)`;
         document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? 'Waiting for Pro to start clocks...' : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : 'Waiting for Pro...')));
@@ -627,6 +629,7 @@
         document.getElementById('spectator-section').classList.toggle('hidden', otherBoards.length === 0);
         otherBoards.forEach(other => {
           const sCard = ensureSpecCard(other.id, 's', specGrid);
+          document.getElementById(`s-pro-name-${other.id}`).textContent = state.proName;
           document.getElementById(`s-name-${other.id}`).textContent = `#${other.id + 1} ${other.challengerName}`;
           updateClockStyle(document.getElementById(`s-wclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'w', other.whiteTime);
           updateClockStyle(document.getElementById(`s-bclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'b', other.blackTime);
