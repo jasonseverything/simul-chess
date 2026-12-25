@@ -268,98 +268,27 @@
       'k': `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#181818" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#181818"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`
     };
 
-    let audioCtx = null, isMuted = false;
-    function getAudioCtx() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
+    let isMuted = false;
+    const SND_HOST = "https://lichess1.org";
+    const SND_PATH = "/assets/sound/standard/";
+    const REAL_SOUNDS = {
+      move: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      capture: new Audio(SND_HOST + SND_PATH + "Capture.mp3"),
+      check: new Audio(SND_HOST + SND_PATH + "Check.mp3"),
+      castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
+      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
+      tick: new Audio(SND_HOST + SND_PATH + "LowTime.mp3")
+    };
+    Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
-    function playWoodClick(ctx, time, pitch, gainVal, duration = 0.045) {
-      // Filtered noise burst for crisp wooden transient + low wood body thud
-      const bufSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(pitch, time);
-      filter.Q.setValueAtTime(3.2, time);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(gainVal, time);
-      nGain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(ctx.destination);
-      noise.start(time);
-
-      // Warm wooden board resonance
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(pitch * 0.42, time);
-      osc.frequency.exponentialRampToValueAtTime(65, time + duration);
-      oGain.gain.setValueAtTime(gainVal * 0.7, time);
-      oGain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(time);
-      osc.stop(time + duration + 0.005);
-    }
-
-    function playChessSound(type = 'move') {
+    function playChessSound(type = "move") {
       if (isMuted) return;
       try {
-        const ctx = getAudioCtx();
-        const now = ctx.currentTime;
-        if (type === 'capture') {
-          playWoodClick(ctx, now, 780, 0.55, 0.04);
-          playWoodClick(ctx, now + 0.042, 460, 0.75, 0.065);
-        } else if (type === 'castle') {
-          playWoodClick(ctx, now, 520, 0.6, 0.05);
-          playWoodClick(ctx, now + 0.075, 580, 0.65, 0.055);
-        } else if (type === 'check') {
-          playWoodClick(ctx, now, 620, 0.65, 0.05);
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(987.77, now);
-          osc.frequency.setValueAtTime(1318.5, now + 0.07);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.29);
-        } else if (type === 'promote') {
-          [587.33, 880, 1174.66].forEach((f, i) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + i * 0.055);
-            gain.gain.setValueAtTime(0.18, now + i * 0.055);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.26);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.27);
-          });
-        } else if (type === 'gameover') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + i * 0.08);
-            gain.gain.setValueAtTime(0.2, now + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.48);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.5);
-          });
-        } else if (type === 'tick') {
-          playWoodClick(ctx, now, 1250, 0.35, 0.025);
-        } else {
-          playWoodClick(ctx, now, 540, 0.65, 0.055);
-        }
+        const base = REAL_SOUNDS[type] || REAL_SOUNDS.move;
+        const sound = base.cloneNode();
+        sound.volume = base.volume;
+        sound.play().catch(() => {});
       } catch (e) {}
     }
 
