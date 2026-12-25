@@ -86,7 +86,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('joinSimul', ({ name }) => {
-    if (boards.length >= MAX_BOARDS) return;
+    if (matchStarted || boards.length >= MAX_BOARDS) return;
     const boardId = boards.length;
     const cleanName = (name || '').trim().slice(0, 15) || `Player ${boardId + 1}`;
     boards.push(createBoard(boardId, cleanName, socket.id));

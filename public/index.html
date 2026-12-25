@@ -504,8 +504,9 @@
         proBtn.textContent = state.proTaken ? 'THE PRO Seat Taken' : 'Enter as THE PRO (All Boards)';
 
         const joinBtn = document.getElementById('join-challenger-btn');
-        joinBtn.disabled = state.boards.length >= state.maxBoards;
-        joinBtn.textContent = state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul';
+        const locked = state.matchStarted || state.boards.length >= state.maxBoards;
+        joinBtn.disabled = locked;
+        joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
 
         const seatList = document.getElementById('seat-list');
         seatList.innerHTML = state.boards.length === 0 ? '<div style="color:#777; font-size:14px;">No challengers joined yet.</div>' : '';
