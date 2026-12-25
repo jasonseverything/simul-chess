@@ -86,6 +86,13 @@
     #pro-grid.cols-3 { grid-template-columns: repeat(3, minmax(220px, 340px)); }
     #pro-grid.cols-4 { grid-template-columns: repeat(4, minmax(190px, 280px)); }
     #pro-grid.cols-5 { grid-template-columns: repeat(5, minmax(170px, 240px)); }
+    .pro-select {
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      padding: 8px 10px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .board-card.dragging-card { opacity: 0.45; border-color: #3b82f6; }
+    .board-card .card-header { cursor: grab; }
+    .board-card .card-header:active { cursor: grabbing; }
     #empty-pro-msg { text-align: center; color: var(--text-muted); margin-top: 70px; font-size: 16px; padding: 0 16px; }
     .board-card {
       background: var(--bg-surface); border: 2px solid var(--border-subtle); border-radius: 14px;
@@ -172,7 +179,14 @@
       <span>♟️ SIMUL BLITZ CHESS</span>
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
-    <div id="pro-controls" class="hidden" style="display:flex; gap:8px;">
+    <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center;">
+      <select id="pro-cols-select" class="pro-select" title="Boards per row">
+        <option value="auto">Layout: Auto</option>
+        <option value="2">2 Across</option>
+        <option value="3">3 Across</option>
+        <option value="4">4 Across</option>
+        <option value="5" selected>5 Across</option>
+      </select>
       <button id="start-btn" class="success">▶ Start Clocks</button>
       <button id="reset-btn" class="danger">Reset</button>
     </div>
@@ -431,12 +445,39 @@
     function triggerResign(boardId) { socket.emit('resign', { boardId, role }); }
 
     const proGrid = document.getElementById('pro-grid');
+    let draggedCardId = null;
     function ensureProCard(id) {
       let card = document.getElementById(`card-${id}`);
       if (!card) {
         card = document.createElement('div');
         card.className = 'board-card';
         card.id = `card-${id}`;
+        card.draggable = true;
+        card.ondragstart = (e) => {
+          if (e.target !== card) return;
+          draggedCardId = id;
+          card.classList.add('dragging-card');
+          e.dataTransfer.effectAllowed = 'move';
+        };
+        card.ondragend = () => {
+          draggedCardId = null;
+          card.classList.remove('dragging-card');
+        };
+        card.ondragover = (e) => {
+          if (draggedCardId !== null && draggedCardId !== id) e.preventDefault();
+        };
+        card.ondrop = (e) => {
+          if (draggedCardId === null || draggedCardId === id) return;
+          e.preventDefault();
+          const draggedEl = document.getElementById(`card-${draggedCardId}`);
+          if (!draggedEl) return;
+          const cards = Array.from(proGrid.children);
+          if (cards.indexOf(draggedEl) < cards.indexOf(card)) {
+            proGrid.insertBefore(draggedEl, card.nextSibling);
+          } else {
+            proGrid.insertBefore(draggedEl, card);
+          }
+        };
         card.innerHTML = `
           <div class="card-header"><span id="p-name-${id}" class="player-label"></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
           <div class="board-stage">
@@ -512,6 +553,7 @@
       document.getElementById('lobby').classList.remove('hidden');
     });
 
+    document.getElementById('pro-cols-select').onchange = () => { if (latestState) renderState(latestState); };
     document.getElementById('start-btn').onclick = () => socket.emit('startMatch');
     document.getElementById('reset-btn').onclick = () => socket.emit('resetAll');
 
@@ -585,7 +627,12 @@
       if (role === 'pro') {
         const count = state.boards.length;
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
-        proGrid.className = count <= 1 ? 'cols-1' : (count <= 4 ? 'cols-2' : (count <= 9 ? 'cols-3' : (count <= 12 ? 'cols-4' : 'cols-5')));
+        const colPref = document.getElementById('pro-cols-select').value;
+        if (colPref !== 'auto') {
+          proGrid.className = `cols-${colPref}`;
+        } else {
+          proGrid.className = count <= 1 ? 'cols-1' : (count <= 4 ? 'cols-2' : (count <= 9 ? 'cols-3' : (count <= 12 ? 'cols-4' : 'cols-5')));
+        }
 
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
