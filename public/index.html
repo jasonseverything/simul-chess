@@ -282,12 +282,17 @@
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
+    let lastSoundTimestamp = 0;
+    let playedFenByBoard = {};
     function playChessSound(type = "move") {
       if (isMuted) return;
+      const now = Date.now();
+      if (now - lastSoundTimestamp < 160) return;
+      lastSoundTimestamp = now;
       try {
-        const base = REAL_SOUNDS[type] || REAL_SOUNDS.move;
-        const sound = base.cloneNode();
-        sound.volume = base.volume;
+        const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
+        sound.pause();
+        sound.currentTime = 0;
         sound.play().catch(() => {});
       } catch (e) {}
     }
@@ -606,7 +611,8 @@
           const prev = latestState.boards[idx];
           if (!prev) return;
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
-          else if (b.fen !== prev.fen) {
+          else if (b.fen !== prev.fen && playedFenByBoard[b.id] !== b.fen) {
+            playedFenByBoard[b.id] = b.fen;
             if (b.lastMove && b.lastMove.check && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
