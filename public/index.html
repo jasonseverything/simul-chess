@@ -159,7 +159,9 @@
       border: 2px solid #333;
     }
     #spectator-section { border-top: 1px solid #333; padding-top: 14px; }
-    #spectator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    #spectator-grid, #lobby-spectator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+    #lobby-spectator-wrap { max-width: 1100px; margin: 20px auto; border-top: 1px solid #333; padding-top: 16px; }
+    #lobby-spectator-grid .sq { cursor: default; }
     .hidden { display: none !important; }
 
     /* Mobile-specific responsive rules */
@@ -197,6 +199,11 @@
     </div>
     <div style="font-size:13px; color:#aaa; margin-bottom:6px;">Current Challengers:</div>
     <div id="seat-list"></div>
+  </div>
+
+  <div id="lobby-spectator-wrap" class="hidden">
+    <div style="font-size: 14px; font-weight: bold; color: #aaa;">LIVE SIMUL BOARDS (SPECTATING)</div>
+    <div id="lobby-spectator-grid"></div>
   </div>
 
   <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Simul" in the lobby...</div>
@@ -281,7 +288,7 @@
     }
 
     function drawChessboard(container, boardData, orientation, interactive = true) {
-      const cacheKey = interactive ? boardData.id : `spec-${boardData.id}`;
+      const cacheKey = interactive ? boardData.id : `${container.id}-${boardData.id}`;
       const selected = interactive ? (selectedSquares[boardData.id] || '') : '';
       const pm = interactive ? premoves[boardData.id] : null;
       const pmKey = pm ? `${pm.from}-${pm.to}` : '';
@@ -409,14 +416,15 @@
     }
 
     const specGrid = document.getElementById('spectator-grid');
-    function ensureSpecCard(id) {
-      let card = document.getElementById(`spec-card-${id}`);
+    const lobbySpecGrid = document.getElementById('lobby-spectator-grid');
+    function ensureSpecCard(id, prefix = 's', container = specGrid) {
+      let card = document.getElementById(`${prefix}-card-${id}`);
       if (!card) {
         card = document.createElement('div');
         card.className = 'board-card';
-        card.id = `spec-card-${id}`;
-        card.innerHTML = `<div class="card-header"><span>PRO</span><span id="s-wclock-${id}" class="clock">05:00</span></div><div id="s-board-${id}" class="chess-grid"></div><div class="card-footer"><span id="s-name-${id}"></span><span id="s-bclock-${id}" class="clock">05:00</span></div><div id="s-status-${id}" style="font-size:11px; color:#aaa; text-align:center;"></div>`;
-        specGrid.appendChild(card);
+        card.id = `${prefix}-card-${id}`;
+        card.innerHTML = `<div class="card-header"><span>PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div><div id="${prefix}-board-${id}" class="chess-grid"></div><div class="card-footer"><span id="${prefix}-name-${id}"></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div><div id="${prefix}-status-${id}" style="font-size:11px; color:#aaa; text-align:center;"></div>`;
+        container.appendChild(card);
       }
       return card;
     }
@@ -428,6 +436,7 @@
     socket.on('joinedPro', () => {
       role = 'pro'; renderedFens = {}; premoves = {};
       document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
       document.getElementById('pro-controls').classList.remove('hidden');
       if (latestState) renderState(latestState);
@@ -441,6 +450,7 @@
     socket.on('joinedBoard', ({ boardId }) => {
       role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {};
       document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
       document.getElementById('c-draw-btn').onclick = () => triggerDraw(boardId);
       document.getElementById('c-resign-btn').onclick = () => triggerResign(boardId);
@@ -451,6 +461,7 @@
       role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {};
       proGrid.innerHTML = '';
       specGrid.innerHTML = '';
+      lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
@@ -512,8 +523,22 @@
         seatList.innerHTML = state.boards.length === 0 ? '<div style="color:#777; font-size:14px;">No challengers joined yet.</div>' : '';
         state.boards.forEach(b => {
           const row = document.createElement('div'); row.className = 'seat-row';
-          row.innerHTML = `<span><strong>Board #${b.id + 1}:</strong> ${b.challengerName}</span><span style="color:#16a34a;">Ready</span>`;
+          row.innerHTML = `<span><strong>Board #${b.id + 1}:</strong> ${b.challengerName}</span><span style="color:#16a34a;">${b.status}</span>`;
           seatList.appendChild(row);
+        });
+
+        document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
+        state.boards.forEach(b => {
+          const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
+          document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
+          document.getElementById(`ls-wclock-${b.id}`).textContent = formatTime(b.whiteTime);
+          document.getElementById(`ls-bclock-${b.id}`).textContent = formatTime(b.blackTime);
+          document.getElementById(`ls-status-${b.id}`).textContent = b.status;
+          lCard.classList.toggle('pro-turn', state.matchStarted && !b.gameOver && b.turn === 'b');
+          lCard.classList.toggle('game-over', b.gameOver);
+          document.getElementById(`ls-wclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'w');
+          document.getElementById(`ls-bclock-${b.id}`).classList.toggle('active', state.matchStarted && !b.gameOver && b.turn === 'b');
+          drawChessboard(document.getElementById(`ls-board-${b.id}`), b, 'white', false);
         });
       }
 
