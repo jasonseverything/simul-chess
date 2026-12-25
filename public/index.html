@@ -250,7 +250,7 @@
     const socket = io();
     let role = null, myBoardId = null, latestState = null;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, dragSource = null;
-    let pendingPromotions = {};
+    let pendingPromotions = {}; playedSignatures.clear();
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     const SVG_PIECES = {
@@ -278,21 +278,21 @@
       castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
       promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
       gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
-      tick: new Audio(SND_HOST + SND_PATH + "LowTime.mp3")
+      tick: new Audio(SND_HOST + SND_PATH + "Move.mp3")
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
     let lastSoundTimestamp = 0;
-    let playedFenByBoard = {};
+    let playedSignatures = new Set();
     function playChessSound(type = "move") {
       if (isMuted) return;
       const now = Date.now();
-      if (now - lastSoundTimestamp < 160) return;
+      if (now - lastSoundTimestamp < 250) return;
       lastSoundTimestamp = now;
       try {
+        Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
-        sound.pause();
-        sound.currentTime = 0;
+        sound.volume = type === "tick" ? 0.35 : 0.9;
         sound.play().catch(() => {});
       } catch (e) {}
     }
@@ -553,7 +553,7 @@
     };
 
     socket.on('joinedPro', () => {
-      role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {};
+      role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
@@ -567,7 +567,7 @@
     };
 
     socket.on('joinedBoard', ({ boardId }) => {
-      role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {}; pendingPromotions = {};
+      role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
@@ -577,7 +577,7 @@
     });
 
     socket.on('forceLobby', () => {
-      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
       proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
@@ -611,8 +611,8 @@
           const prev = latestState.boards[idx];
           if (!prev) return;
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
-          else if (b.fen !== prev.fen && playedFenByBoard[b.id] !== b.fen) {
-            playedFenByBoard[b.id] = b.fen;
+          else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
+            playedSignatures.add(`${b.id}:${b.fen}`);
             if (b.lastMove && b.lastMove.check && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
