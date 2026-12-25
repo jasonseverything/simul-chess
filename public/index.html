@@ -35,7 +35,7 @@
     }
     header {
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
-      max-width: 1280px; margin: 0 auto 18px auto; padding: 12px 18px;
+      max-width: 1380px; margin: 0 auto 18px auto; padding: 12px 18px;
       background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(10px);
       border: 1px solid var(--border-subtle); border-radius: 14px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -44,6 +44,10 @@
     .badge {
       background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35);
       padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .pro-select {
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      padding: 9px 11px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
     }
     button {
       background: var(--accent-blue); color: white; border: none; padding: 11px 16px;
@@ -80,7 +84,7 @@
       border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 16px; outline: none;
     }
     input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); }
-    #pro-grid { display: grid; gap: 14px; margin: 0 auto; justify-content: center; }
+    #pro-grid { display: grid; gap: 12px; margin: 0 auto; justify-content: center; }
     #pro-grid.cols-1 { grid-template-columns: minmax(280px, 480px); }
     #pro-grid.cols-2 { grid-template-columns: repeat(2, minmax(260px, 420px)); }
     #pro-grid.cols-3 { grid-template-columns: repeat(3, minmax(220px, 340px)); }
@@ -89,14 +93,10 @@
     #pro-grid.cols-6 { grid-template-columns: repeat(6, minmax(130px, 210px)); }
     #pro-grid.cols-7 { grid-template-columns: repeat(7, minmax(115px, 185px)); }
     #pro-grid.cols-8 { grid-template-columns: repeat(8, minmax(105px, 165px)); }
-    .pro-select {
-      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
-      padding: 8px 10px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
-    }
     #empty-pro-msg { text-align: center; color: var(--text-muted); margin-top: 70px; font-size: 16px; padding: 0 16px; }
     .board-card {
       background: var(--bg-surface); border: 2px solid var(--border-subtle); border-radius: 14px;
-      padding: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); transition: border-color 0.15s, box-shadow 0.15s;
+      padding: 9px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); transition: border-color 0.15s, box-shadow 0.15s;
     }
     .board-card.pro-turn { border-color: var(--accent-amber); box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
     .board-card.game-over { border-color: #475569; }
@@ -106,7 +106,7 @@
     .player-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .clock {
       background: var(--bg-elevated); border: 1px solid #334155; color: #cbd5e1;
-      padding: 3px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; flex-shrink: 0;
+      padding: 3px 7px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 800; flex-shrink: 0;
     }
     .clock.active { background: rgba(16, 185, 129, 0.2); border-color: var(--accent-emerald); color: #34d399; }
     .clock.active.low-time { background: var(--accent-crimson); border-color: #fca5a5; color: #fff; animation: pulseClock 1s infinite; }
@@ -128,11 +128,17 @@
     .coord-file { position: absolute; bottom: 2px; right: 3px; font-size: 9px; font-weight: 800; line-height: 1; pointer-events: none; }
     .sq.light .coord-rank, .sq.light .coord-file { color: var(--sq-dark); }
     .sq.dark .coord-rank, .sq.dark .coord-file { color: var(--sq-light); }
-    #pro-grid.cols-4 .coord-rank, #pro-grid.cols-4 .coord-file, #pro-grid.cols-5 .coord-rank, #pro-grid.cols-5 .coord-file, #pro-grid.cols-6 .coord-rank, #pro-grid.cols-6 .coord-file, #pro-grid.cols-7 .coord-rank, #pro-grid.cols-7 .coord-file, #pro-grid.cols-8 .coord-rank, #pro-grid.cols-8 .coord-file,
-    #spectator-grid .coord-rank, #spectator-grid .coord-file, #lobby-spectator-grid .coord-rank, #lobby-spectator-grid .coord-file { display: none; }
+    #pro-grid.cols-4 .coord-rank, #pro-grid.cols-4 .coord-file, #pro-grid.cols-5 .coord-rank, #pro-grid.cols-5 .coord-file,
+    #pro-grid.cols-6 .coord-rank, #pro-grid.cols-6 .coord-file, #pro-grid.cols-7 .coord-rank, #pro-grid.cols-7 .coord-file,
+    #pro-grid.cols-8 .coord-rank, #pro-grid.cols-8 .coord-file, #spectator-grid .coord-rank, #spectator-grid .coord-file,
+    #lobby-spectator-grid .coord-rank, #lobby-spectator-grid .coord-file { display: none; }
     .legal-dot { width: 30%; height: 30%; border-radius: 50%; background: rgba(15, 23, 42, 0.28); pointer-events: none; }
     .legal-capture-ring { position: absolute; inset: 6%; border-radius: 50%; border: 4px solid rgba(15, 23, 42, 0.28); pointer-events: none; }
-    .piece-wrap { width: 86%; height: 86%; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; will-change: transform; transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1); }
+    .piece-wrap {
+      width: 86%; height: 86%; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 2; will-change: transform;
+      transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .sq:hover .piece-wrap { transform: scale(1.05); }
     .piece-wrap svg { width: 100%; height: 100%; pointer-events: none; }
     .gameover-banner {
@@ -180,21 +186,24 @@
       <span>♟️ SIMUL BLITZ CHESS</span>
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button id="mute-btn" class="secondary" style="padding:8px 12px;" title="Toggle Sound">🔊</button><div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center;">
-      <select id="pro-cols-select" class="pro-select" title="Boards per row">
-        <option value="1">1 Across</option>
-        <option value="2">2 Across</option>
-        <option value="3">3 Across</option>
-        <option value="4">4 Across</option>
-        <option value="5" selected>5 Across</option>
-        <option value="6">6 Across</option>
-        <option value="7">7 Across</option>
-        <option value="8">8 Across</option>
-      </select>
-      <button id="start-btn" class="success">▶ Start Clocks</button>
-      <button id="reset-btn" class="danger">Reset</button>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button id="mute-btn" class="secondary" style="padding:9px 12px;" title="Toggle Sound">🔊</button>
+      <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center;">
+        <select id="pro-cols-select" class="pro-select" title="Boards per row">
+          <option value="1">1 Across</option>
+          <option value="2">2 Across</option>
+          <option value="3">3 Across</option>
+          <option value="4">4 Across</option>
+          <option value="5" selected>5 Across</option>
+          <option value="6">6 Across</option>
+          <option value="7">7 Across</option>
+          <option value="8">8 Across</option>
+        </select>
+        <button id="start-btn" class="success">▶ Start Clocks</button>
+        <button id="reset-btn" class="danger">Reset</button>
+      </div>
     </div>
-  </div></header>
+  </header>
 
   <div id="lobby">
     <h2>Join the Simul</h2>
@@ -401,6 +410,7 @@
       const lastMoveKey = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
       const stateKey = `${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}`;
       if (renderedFens[cacheKey] === stateKey) return;
+      const prevFen = renderedFens[cacheKey] ? renderedFens[cacheKey].split('|')[0] : null;
       renderedFens[cacheKey] = stateKey;
 
       const grid = parseFenBoard(boardData.fen);
@@ -476,7 +486,7 @@
         });
       });
 
-      if (boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
+      if (prevFen && prevFen !== boardData.fen && boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
         const fromIdx = ranks.indexOf(parseInt(boardData.lastMove.from[1], 10)) * 8 + files.indexOf(boardData.lastMove.from[0]);
         const toIdx = ranks.indexOf(parseInt(boardData.lastMove.to[1], 10)) * 8 + files.indexOf(boardData.lastMove.to[0]);
         if (fromIdx >= 0 && toIdx >= 0 && container.children[toIdx]) {
@@ -565,7 +575,18 @@
       return card;
     }
 
-    document.getElementById('join-pro-btn').onclick = () => { const name = document.getElementById('player-name').value; socket.emit('joinPro', { name }); };
+    document.getElementById('mute-btn').onclick = () => {
+      isMuted = !isMuted;
+      document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
+      if (!isMuted) playChessSound('move');
+    };
+
+    document.getElementById('pro-cols-select').onchange = () => { if (latestState) renderState(latestState); };
+
+    document.getElementById('join-pro-btn').onclick = () => {
+      const name = document.getElementById('player-name').value;
+      socket.emit('joinPro', { name });
+    };
 
     socket.on('joinedPro', () => {
       role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {};
@@ -601,8 +622,6 @@
       document.getElementById('lobby').classList.remove('hidden');
     });
 
-    document.getElementById('pro-cols-select').onchange = () => { if (latestState) renderState(latestState); };
-    document.getElementById('mute-btn').onclick = () => { isMuted = !isMuted; document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊'; if (!isMuted) playChessSound('move'); };
     document.getElementById('start-btn').onclick = () => socket.emit('startMatch');
     document.getElementById('reset-btn').onclick = () => socket.emit('resetAll');
 
@@ -643,6 +662,7 @@
       }
       latestState = state;
 
+      const activeProName = state.proName || 'THE PRO';
       document.getElementById('player-counter').textContent = `${state.boards.length} / ${state.maxBoards}`;
 
       if (role && state.matchStarted) {
@@ -661,7 +681,7 @@
       if (!role) {
         const proBtn = document.getElementById('join-pro-btn');
         proBtn.disabled = state.proTaken;
-        proBtn.textContent = state.proTaken ? `PRO Taken (${state.proName})` : 'Enter as THE PRO (All Boards)';
+        proBtn.textContent = state.proTaken ? `PRO Taken (${activeProName})` : 'Enter as THE PRO (All Boards)';
 
         const joinBtn = document.getElementById('join-challenger-btn');
         const locked = state.matchStarted || state.boards.length >= state.maxBoards;
@@ -679,7 +699,7 @@
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
         state.boards.forEach(b => {
           const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
-          document.getElementById(`ls-pro-name-${b.id}`).textContent = state.proName;
+          document.getElementById(`ls-pro-name-${b.id}`).textContent = activeProName;
           document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
           updateClockStyle(document.getElementById(`ls-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           updateClockStyle(document.getElementById(`ls-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
@@ -694,8 +714,7 @@
       if (role === 'pro') {
         const count = state.boards.length;
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
-        const colPref = document.getElementById('pro-cols-select').value;
-        proGrid.className = `cols-${colPref}`;
+        proGrid.className = `cols-${document.getElementById('pro-cols-select').value}`;
 
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
@@ -720,11 +739,11 @@
 
       if (role === 'challenger' && myBoardId !== null && state.boards[myBoardId]) {
         const b = state.boards[myBoardId];
-        document.getElementById('c-white-name').textContent = `${state.proName} (White)`;
+        document.getElementById('c-white-name').textContent = `${activeProName} (White)`;
         updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
         updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
         document.getElementById('c-black-name').textContent = `#${b.id + 1} ${b.challengerName} (Black)`;
-        document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? 'Waiting for Pro to start clocks...' : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : 'Waiting for Pro...')));
+        document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? `Waiting for ${activeProName} to start clocks...` : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : `Waiting for ${activeProName}...`)));
 
         document.getElementById('c-gameover').classList.toggle('hidden', !b.gameOver);
         document.getElementById('c-gameover-text').textContent = b.status;
@@ -739,7 +758,7 @@
         document.getElementById('spectator-section').classList.toggle('hidden', otherBoards.length === 0);
         otherBoards.forEach(other => {
           const sCard = ensureSpecCard(other.id, 's', specGrid);
-          document.getElementById(`s-pro-name-${other.id}`).textContent = state.proName;
+          document.getElementById(`s-pro-name-${other.id}`).textContent = activeProName;
           document.getElementById(`s-name-${other.id}`).textContent = `#${other.id + 1} ${other.challengerName}`;
           updateClockStyle(document.getElementById(`s-wclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'w', other.whiteTime);
           updateClockStyle(document.getElementById(`s-bclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'b', other.blackTime);
