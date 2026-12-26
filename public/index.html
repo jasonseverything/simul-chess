@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Simul Blitz Chess</title>
+  <title>15-Board Simul Blitz Chess</title>
   <style>
     :root {
       --bg-base: #0b1120;
@@ -171,15 +171,37 @@
       font-weight: 800; width: 100%; padding: 12px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
     }
     .btn-challenger:hover:not(:disabled) { background: linear-gradient(135deg, #34d399 0%, #10b981 100%); }
-    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+    .roster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 640px) { .roster-grid { grid-template-columns: repeat(2, 1fr); } }
     .seat-row {
-      display: flex; justify-content: space-between; align-items: center; padding: 9px 12px;
-      background: rgba(11, 17, 32, 0.85); border: 1px solid #263348; border-radius: 10px; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center; padding: 9px 11px;
+      background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.08);
+      border-radius: 10px; font-size: 13px; transition: all 0.2s ease;
+    }
+    .seat-row.empty-seat {
+      background: rgba(11, 17, 32, 0.45);
+      border: 1px dashed rgba(148, 163, 184, 0.22);
+      box-shadow: none;
+      color: #64748b;
     }
     .seat-num {
-      background: #1e293b; color: #60a5fa; font-family: monospace; font-weight: 800;
+      background: #1e293b; color: #34d399; font-family: monospace; font-weight: 800;
       padding: 2px 6px; border-radius: 5px; margin-right: 6px; font-size: 11px;
     }
+    .seat-row.empty-seat .seat-num {
+      background: rgba(30, 41, 59, 0.5); color: #475569;
+    }
+    .lobby-ticker {
+      margin-top: 16px; padding: 8px 14px;
+      background: rgba(11, 17, 32, 0.85); border: 1px solid #263348; border-radius: 10px;
+      display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8;
+    }
+    .ticker-tag {
+      background: rgba(59, 130, 246, 0.16); color: #60a5fa; font-weight: 800;
+      font-size: 10px; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.6px; flex-shrink: 0;
+    }
+    #ticker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #cbd5e1; }
     .status-pill {
       font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
@@ -376,6 +398,10 @@
       <span id="lobby-seat-count" style="font-size:12px; font-weight:700; color:#60a5fa;">0 / 15 Seats Filled</span>
     </div>
     <div id="seat-list" class="roster-grid"></div>
+    <div class="lobby-ticker">
+      <span class="ticker-tag">LIVE</span>
+      <span id="ticker-text">Arena open — waiting for players to claim their seats...</span>
+    </div>
   </div>
 
   <div id="lobby-spectator-wrap" class="hidden">
@@ -839,7 +865,41 @@
       el.classList.toggle('low-time', isRunning && seconds <= 30);
     }
 
+    let prevLobbySnapshot = null;
+    function updateLobbyTicker(state) {
+      const el = document.getElementById('ticker-text');
+      if (!el) return;
+      const snap = {
+        proTaken: state.proTaken,
+        proName: state.proName || 'THE PRO',
+        matchStarted: state.matchStarted,
+        names: state.boards.map(b => b.challengerName)
+      };
+      if (!prevLobbySnapshot) {
+        prevLobbySnapshot = snap;
+        if (snap.matchStarted) el.textContent = `🔥 Match live — ${snap.proName} is battling ${snap.names.length} challengers!`;
+        else if (snap.names.length > 0) el.textContent = `⚡ ${snap.names[snap.names.length - 1]} is in Seat #${String(snap.names.length).padStart(2, '0')} • Ready`;
+        return;
+      }
+      if (!prevLobbySnapshot.proTaken && snap.proTaken) {
+        el.textContent = `♔ ${snap.proName} claimed THE PRO seat!`;
+      } else if (prevLobbySnapshot.proTaken && !snap.proTaken) {
+        el.textContent = `♔ THE PRO seat is now open!`;
+      } else if (!prevLobbySnapshot.matchStarted && snap.matchStarted) {
+        el.textContent = `🔥 Clocks started! ${snap.proName} vs ${snap.names.length} challengers is LIVE!`;
+      } else if (snap.names.length > prevLobbySnapshot.names.length) {
+        const newest = snap.names[snap.names.length - 1];
+        const seatNum = String(snap.names.length).padStart(2, '0');
+        el.textContent = `⚡ ${newest} claimed Seat #${seatNum} • just now`;
+      } else if (snap.names.length < prevLobbySnapshot.names.length) {
+        const removed = prevLobbySnapshot.names.find(n => !snap.names.includes(n)) || 'A challenger';
+        el.textContent = `🚪 ${removed} left the arena • Seat opened`;
+      }
+      prevLobbySnapshot = snap;
+    }
+
     function renderState(state) {
+      updateLobbyTicker(state);
       if (latestState && state.boards.length === latestState.boards.length) {
         let soundToPlay = null;
         state.boards.forEach((b, idx) => {
@@ -893,13 +953,20 @@
         document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
         document.getElementById('lobby-live-text').textContent = state.matchStarted ? 'MATCH IN PROGRESS • SPECTATING LIVE' : 'ARENA OPEN • 5:00 BLITZ';
         const seatList = document.getElementById('seat-list');
-        seatList.innerHTML = state.boards.length === 0 ? '<div style="color:var(--text-muted); font-size:13px; grid-column:1/-1; text-align:center; padding:12px;">Waiting for challengers to enter the arena...</div>' : '';
-        state.boards.forEach(b => {
-          const row = document.createElement('div'); row.className = 'seat-row';
-          const numStr = String(b.id + 1).padStart(2, '0');
-          row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="seat-num">#${numStr}</span><strong>${b.challengerName}</strong></span><span class="status-pill">${b.status}</span>`;
+        seatList.innerHTML = '';
+        for (let i = 0; i < state.maxBoards; i++) {
+          const b = state.boards[i];
+          const numStr = String(i + 1).padStart(2, '0');
+          const row = document.createElement('div');
+          if (b) {
+            row.className = 'seat-row';
+            row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="seat-num">#${numStr}</span><strong>${b.challengerName}</strong></span><span class="status-pill">${b.status}</span>`;
+          } else {
+            row.className = 'seat-row empty-seat';
+            row.innerHTML = `<span><span class="seat-num">#${numStr}</span>Open Seat</span><span style="font-size:11px;">Available</span>`;
+          }
           seatList.appendChild(row);
-        });
+        }
 
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
         state.boards.forEach(b => {
