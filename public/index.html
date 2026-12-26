@@ -109,9 +109,10 @@
       100% { transform: translateY(-115vh) rotate(25deg); opacity: 0; }
     }
 
-    header, #lobby, #lobby-spectator-wrap, #pro-grid, #challenger-view, #empty-pro-msg {
+    #lobby, #lobby-spectator-wrap, #pro-grid, #challenger-view, #empty-pro-msg {
       position: relative; z-index: 1;
     }
+    header { position: relative; z-index: 100; }
 
     #lobby {
       max-width: 780px; margin: 18px auto 28px auto;
@@ -332,7 +333,7 @@
     }
     .time-dropdown-wrap { position: relative; }
     .time-control-box {
-      position: absolute; top: calc(100% + 8px); right: 0; z-index: 50;
+      position: absolute; top: calc(100% + 8px); right: 0; z-index: 200;
       display: flex; flex-direction: column; gap: 10px; min-width: 240px;
       background: #1e293b; border: 1px solid #475569;
       padding: 12px; border-radius: 12px;
