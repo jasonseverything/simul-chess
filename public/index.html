@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>15-Board Simul Blitz Chess</title>
+  <title>Simul Chess</title>
   <style>
     :root {
       --bg-base: #0b1120;
@@ -383,7 +383,7 @@
   </div>
   <header>
     <div class="brand">
-      <span>♟️ SIMUL BLITZ CHESS</span>
+      <span>♟️ SIMUL CHESS</span>
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -429,8 +429,8 @@
 
   <div id="lobby">
     <div class="arena-hero">
-      <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">ARENA OPEN • 5:00 BLITZ</span></div>
-      <h1 class="arena-title">SIMUL BLITZ ARENA</h1>
+      <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">ARENA OPEN • 5:00</span></div>
+      <h1 class="arena-title">SIMUL CHESS ARENA</h1>
       <p class="arena-sub">One Pro plays White on every board simultaneously against up to 15 people.</p>
     </div>
 
@@ -1097,7 +1097,7 @@
 
         document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
-        const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : 'RAPID');
+        const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : (initMins <= 15 ? 'RAPID' : 'CLASSICAL'));
         document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `ARENA OPEN • ${initMins}:00 ${modeLabel}`;
         const seatList = document.getElementById('seat-list');
         seatList.innerHTML = '';
