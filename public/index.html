@@ -330,6 +330,25 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+    .time-control-box {
+      display: flex; align-items: center; gap: 6px;
+      background: #0f172a; border: 1px solid #334155;
+      padding: 4px 10px; border-radius: 10px;
+    }
+    .preset-btn {
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+      padding: 4px 7px; border-radius: 6px; font-size: 11px; font-weight: 800;
+    }
+    .preset-btn:hover:not(:disabled) { background: #334155; color: #fff; transform: none; }
+    .preset-btn.active-preset { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    #time-slider {
+      width: 85px; padding: 0; accent-color: #3b82f6; cursor: pointer; background: transparent; border: none;
+    }
+    #time-slider:disabled { opacity: 0.4; cursor: not-allowed; }
+    #time-slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; font-weight: 800; color: #60a5fa; min-width: 34px; text-align: right;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -367,7 +386,16 @@
         <option value="wood">🎨 Wood</option>
       </select>
       <button id="mute-btn" class="secondary" style="padding:9px 12px;" title="Toggle Sound">🔊</button>
-      <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center;">
+      <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="time-control-box" title="Starting Clock Time">
+          <button type="button" class="preset-btn" data-mins="1">1m</button>
+          <button type="button" class="preset-btn" data-mins="3">3m</button>
+          <button type="button" class="preset-btn active-preset" data-mins="5">5m</button>
+          <button type="button" class="preset-btn" data-mins="10">10m</button>
+          <button type="button" class="preset-btn" data-mins="15">15m</button>
+          <input type="range" id="time-slider" min="1" max="30" value="5" />
+          <span id="time-slider-val">5m</span>
+        </div>
         <select id="pro-cols-select" class="pro-select" title="Boards per row">
           <option value="1">1 Across</option>
           <option value="2">2 Across</option>
@@ -921,6 +949,22 @@
       document.getElementById('lobby-bg').classList.remove('hidden');
     });
 
+    function emitTimeChange(mins) {
+      const clamped = Math.max(1, Math.min(30, parseInt(mins, 10) || 5));
+      document.getElementById('time-slider').value = clamped;
+      document.getElementById('time-slider-val').textContent = `${clamped}m`;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active-preset', parseInt(btn.dataset.mins, 10) === clamped);
+      });
+      socket.emit('setInitialTime', { minutes: clamped });
+    }
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.onclick = () => emitTimeChange(btn.dataset.mins);
+    });
+    document.getElementById('time-slider').oninput = (e) => {
+      emitTimeChange(e.target.value);
+    };
+
     document.getElementById('start-btn').onclick = () => socket.emit('startMatch');
     document.getElementById('reset-btn').onclick = () => socket.emit('resetAll');
 
@@ -1025,7 +1069,9 @@
         joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
 
         document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
-        document.getElementById('lobby-live-text').textContent = state.matchStarted ? 'MATCH IN PROGRESS • SPECTATING LIVE' : 'ARENA OPEN • 5:00 BLITZ';
+        const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
+        const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : 'RAPID');
+        document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `ARENA OPEN • ${initMins}:00 ${modeLabel}`;
         const seatList = document.getElementById('seat-list');
         seatList.innerHTML = '';
         for (let i = 0; i < state.maxBoards; i++) {
@@ -1082,6 +1128,15 @@
 
       if (role === 'pro') {
         const count = state.boards.length;
+        const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
+        document.getElementById('time-slider').value = initMins;
+        document.getElementById('time-slider').disabled = state.matchStarted;
+        document.getElementById('time-slider-val').textContent = `${initMins}m`;
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.disabled = state.matchStarted;
+          btn.classList.toggle('active-preset', parseInt(btn.dataset.mins, 10) === initMins);
+        });
+        document.getElementById('start-btn').disabled = state.matchStarted || count === 0;
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
         proGrid.className = `cols-${document.getElementById('pro-cols-select').value}`;
 

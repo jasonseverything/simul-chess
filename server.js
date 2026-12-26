@@ -9,7 +9,7 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-const INITIAL_TIME = 300;
+let initialTimeSeconds = 300;
 const MAX_BOARDS = 15;
 let matchStarted = false;
 let boards = [];
@@ -22,8 +22,8 @@ function createBoard(id, name, socketId) {
     chess: new Chess(),
     challengerName: name,
     challengerSocketId: socketId,
-    whiteTime: INITIAL_TIME,
-    blackTime: INITIAL_TIME,
+    whiteTime: initialTimeSeconds,
+    blackTime: initialTimeSeconds,
     status: matchStarted ? 'In Progress' : 'Ready',
     gameOver: false,
     lastMove: null,
@@ -61,6 +61,7 @@ function getPublicState() {
     maxBoards: MAX_BOARDS,
     proTaken: proSocketId !== null,
     proName,
+    initialTimeSeconds,
     boards: boards.map(b => ({
       id: b.id,
       fen: b.chess.fen(),
@@ -114,6 +115,19 @@ io.on('connection', (socket) => {
     const cleanName = (name || '').trim().slice(0, 15) || `Player ${boardId + 1}`;
     boards.push(createBoard(boardId, cleanName, socket.id));
     socket.emit('joinedBoard', { boardId });
+    io.emit('stateUpdate', getPublicState());
+  });
+
+  socket.on('setInitialTime', ({ minutes }) => {
+    if (socket.id !== proSocketId || matchStarted) return;
+    const mins = Math.max(1, Math.min(30, parseInt(minutes, 10) || 5));
+    initialTimeSeconds = mins * 60;
+    boards.forEach(b => {
+      if (!b.gameOver) {
+        b.whiteTime = initialTimeSeconds;
+        b.blackTime = initialTimeSeconds;
+      }
+    });
     io.emit('stateUpdate', getPublicState());
   });
 
