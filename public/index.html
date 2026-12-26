@@ -451,10 +451,21 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         const now = audioCtx.currentTime;
+        if (type === "check") {
+          [987.77, 1318.51].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.065);
+            gain.gain.setValueAtTime(0.28, now + i * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.29);
+          });
+          return;
+        }
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = type === "check" ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(type === "check" ? 880 : (type === "gameover" ? 523 : 240), now);
-        if (type === "check") osc.frequency.setValueAtTime(1174, now + 0.07);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(type === "gameover" ? 523 : 240, now);
         gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         osc.connect(gain); gain.connect(audioCtx.destination);
@@ -471,10 +482,8 @@
       try {
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
         if (type === "check") {
-          const chk = REAL_SOUNDS.check;
-          chk.volume = 0.95;
-          const p = chk.play();
-          if (p && p.catch) p.catch(() => playFallbackTone("check"));
+          REAL_SOUNDS.move.play().catch(() => {});
+          playFallbackTone("check");
           return;
         }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
@@ -850,7 +859,7 @@
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
             playedSignatures.add(`${b.id}:${b.fen}`);
-            if ((b.inCheck || (b.lastMove && b.lastMove.check)) && soundToPlay !== 'gameover') soundToPlay = 'check';
+            if ((b.inCheck || b.checkedSquare || (b.lastMove && b.lastMove.check)) && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
             else if (b.lastMove && b.lastMove.castle && !['gameover', 'check', 'promote', 'capture'].includes(soundToPlay)) soundToPlay = 'castle';

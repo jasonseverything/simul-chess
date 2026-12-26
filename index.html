@@ -273,6 +273,19 @@
     }
     #spectator-section, #lobby-spectator-wrap { max-width: 1150px; margin: 20px auto; border-top: 1px solid var(--border-subtle); padding-top: 16px; }
     #spectator-grid, #lobby-spectator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-top: 12px; }
+    body.theme-blue { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
+    body.theme-wood { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+    .sq.in-check { background: radial-gradient(circle, #ff2a2a 0%, #dc2626 62%, transparent 100%) !important; }
+    .mat-bar { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-size: 11px; color: #94a3b8; font-weight: 800; }
+    .cap-svg { display: inline-flex; width: 14px; height: 14px; margin-right: -3px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+    .cap-svg svg { width: 100%; height: 100%; }
+    .mat-adv { margin-left: 5px; background: rgba(148, 163, 184, 0.2); color: #f8fafc; padding: 1px 5px; border-radius: 4px; font-size: 10px; }
+    .mat-adv { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 10px; }
+    .kick-btn {
+      background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 900; margin-right: 5px; flex-shrink: 0;
+    }
+    .kick-btn:hover:not(:disabled) { background: #dc2626; color: #fff; }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -304,6 +317,11 @@
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <select id="theme-select" class="pro-select" title="Board Color Theme">
+        <option value="green">🎨 Green</option>
+        <option value="blue">🎨 Blue</option>
+        <option value="wood">🎨 Wood</option>
+      </select>
       <button id="mute-btn" class="secondary" style="padding:9px 12px;" title="Toggle Sound">🔊</button>
       <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center;">
         <select id="pro-cols-select" class="pro-select" title="Boards per row">
@@ -370,13 +388,13 @@
 
   <div id="challenger-view" class="hidden">
     <div id="challenger-main">
-      <div class="card-header"><span id="c-white-name" class="player-label">THE PRO (White)</span><span id="c-white-clock" class="clock">05:00</span></div>
+      <div class="card-header"><span class="player-label"><span id="c-white-name">THE PRO (White)</span><span id="c-white-mat" class="mat-bar"></span></span><span id="c-white-clock" class="clock">05:00</span></div>
       <div class="board-stage">
         <div id="challenger-board" class="chess-grid"></div>
         <div id="c-gameover" class="gameover-banner hidden"><div id="c-gameover-text" class="gameover-pill"></div></div>
         <div id="c-promo" class="promo-overlay hidden"></div>
       </div>
-      <div class="card-footer"><span id="c-black-name" class="player-label">You (Black)</span><span id="c-black-clock" class="clock">05:00</span></div>
+      <div class="card-footer"><span class="player-label"><span id="c-black-name">You (Black)</span><span id="c-black-mat" class="mat-bar"></span></span><span id="c-black-clock" class="clock">05:00</span></div>
       <p id="c-status" style="text-align: center; color: var(--accent-amber); font-weight: 700; margin: 8px 0; font-size: 14px;"></p>
       <div class="board-actions">
         <button id="c-draw-btn" class="secondary">½ Offer Draw</button>
@@ -433,10 +451,21 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         const now = audioCtx.currentTime;
+        if (type === "check") {
+          [987.77, 1318.51].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.065);
+            gain.gain.setValueAtTime(0.28, now + i * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.29);
+          });
+          return;
+        }
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = type === "check" ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(type === "check" ? 880 : (type === "gameover" ? 523 : 240), now);
-        if (type === "check") osc.frequency.setValueAtTime(1174, now + 0.07);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(type === "gameover" ? 523 : 240, now);
         gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         osc.connect(gain); gain.connect(audioCtx.destination);
@@ -452,6 +481,11 @@
       lastSoundTimestamp = now;
       try {
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
+        if (type === "check") {
+          REAL_SOUNDS.move.play().catch(() => {});
+          playFallbackTone("check");
+          return;
+        }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
         sound.volume = type === "tick" ? 0.35 : 0.9;
         sound.play().catch(() => playFallbackTone(type));
@@ -535,7 +569,8 @@
       const pm = interactive ? premoves[boardData.id] : null;
       const pmKey = pm ? `${pm.from}-${pm.to}` : '';
       const lastMoveKey = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
-      const stateKey = `${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}`;
+      const checkKey = boardData.checkedSquare || '';
+      const stateKey = `${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}`;
       if (renderedFens[cacheKey] === stateKey) return;
       const prevFen = renderedFens[cacheKey] ? renderedFens[cacheKey].split('|')[0] : null;
       renderedFens[cacheKey] = stateKey;
@@ -564,6 +599,7 @@
           const isLight = (files.indexOf(file) + rank) % 2 !== 0;
           sqDiv.className = `sq ${isLight ? 'light' : 'dark'}`;
           if (boardData.lastMove && (boardData.lastMove.from === sqName || boardData.lastMove.to === sqName)) sqDiv.classList.add('last-move');
+          if (boardData.checkedSquare === sqName) sqDiv.classList.add('in-check');
           if (selected === sqName) sqDiv.classList.add('selected');
           if (pm && (pm.from === sqName || pm.to === sqName)) sqDiv.classList.add('premove');
 
@@ -664,13 +700,13 @@
         card.className = 'board-card';
         card.id = `card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span id="p-name-${id}" class="player-label"></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span class="player-label"><button class="kick-btn" onclick="triggerKick(${id})" title="Kick / Free Seat">✕</button><span id="p-name-${id}"></span><span id="p-bmat-${id}" class="mat-bar"></span></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
           <div class="board-stage">
             <div id="board-${id}" class="chess-grid"></div>
             <div id="p-gameover-${id}" class="gameover-banner hidden"><div id="p-gameover-text-${id}" class="gameover-pill"></div></div>
             <div id="p-promo-${id}" class="promo-overlay hidden"></div>
           </div>
-          <div class="card-footer"><span id="p-status-${id}" style="font-size:12px; color:var(--text-muted);">Waiting...</span><span id="p-wclock-${id}" class="clock">05:00</span></div>
+          <div class="card-footer"><span class="player-label"><span id="p-status-${id}" style="font-size:12px; color:var(--text-muted);">Waiting...</span><span id="p-wmat-${id}" class="mat-bar"></span></span><span id="p-wclock-${id}" class="clock">05:00</span></div>
           <div class="board-actions">
             <button id="p-draw-${id}" class="secondary" onclick="triggerDraw(${id})">½ Draw</button>
             <button id="p-resign-${id}" class="danger" onclick="triggerResign(${id})">🏳️ Resign</button>
@@ -701,6 +737,50 @@
       }
       return card;
     }
+
+    function triggerKick(boardId) { socket.emit('kickBoard', { boardId }); }
+
+    function calcMaterial(fen) {
+      const counts = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
+      const start = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 };
+      const vals = { p:1, n:3, b:3, r:5, q:9 };
+      for (const ch of fen.split(' ')[0]) {
+        if (ch in counts) counts[ch]++;
+      }
+      let wScore = 0, bScore = 0, wCaptured = '', bCaptured = '';
+      for (const t of ['q','r','b','n','p']) {
+        const lostBlack = Math.max(0, start[t] - counts[t]);
+        const lostWhite = Math.max(0, start[t.toUpperCase()] - counts[t.toUpperCase()]);
+        wScore += lostBlack * vals[t];
+        bScore += lostWhite * vals[t];
+        for (let i = 0; i < lostBlack; i++) wCaptured += `<span class="cap-svg">${SVG_PIECES[t]}</span>`;
+        for (let i = 0; i < lostWhite; i++) bCaptured += `<span class="cap-svg">${SVG_PIECES[t.toUpperCase()]}</span>`;
+      }
+      return {
+        wHtml: `${wCaptured}${wScore > bScore ? `<span class="mat-adv">+${wScore - bScore}</span>` : ''}`,
+        bHtml: `${bCaptured}${bScore > wScore ? `<span class="mat-adv">+${bScore - wScore}</span>` : ''}`
+      };
+    }
+
+    document.getElementById('theme-select').onchange = (e) => {
+      document.body.classList.remove('theme-blue', 'theme-wood');
+      if (e.target.value !== 'green') document.body.classList.add(`theme-${e.target.value}`);
+    };
+
+    socket.on('rebuildBoards', () => {
+      proGrid.innerHTML = '';
+      specGrid.innerHTML = '';
+      lobbySpecGrid.innerHTML = '';
+      renderedFens = {};
+    });
+
+    socket.on('kickedToLobby', () => {
+      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
+      const bg = document.getElementById('lobby-bg');
+      if (bg) bg.classList.remove('hidden');
+    });
 
     document.getElementById('mute-btn').onclick = () => {
       isMuted = !isMuted;
@@ -779,7 +859,7 @@
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
             playedSignatures.add(`${b.id}:${b.fen}`);
-            if (((b.lastMove && b.lastMove.check) || b.inCheck) && soundToPlay !== 'gameover') soundToPlay = 'check';
+            if ((b.inCheck || b.checkedSquare || (b.lastMove && b.lastMove.check)) && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
             else if (b.lastMove && b.lastMove.castle && !['gameover', 'check', 'promote', 'capture'].includes(soundToPlay)) soundToPlay = 'castle';
@@ -855,6 +935,9 @@
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
           document.getElementById(`p-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
+          const pMat = calcMaterial(b.fen);
+          document.getElementById(`p-bmat-${b.id}`).innerHTML = pMat.bHtml;
+          document.getElementById(`p-wmat-${b.id}`).innerHTML = pMat.wHtml;
           updateClockStyle(document.getElementById(`p-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
           updateClockStyle(document.getElementById(`p-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           document.getElementById(`p-status-${b.id}`).textContent = premoves[b.id] ? 'Premove queued!' : b.status;
@@ -873,8 +956,12 @@
         });
       }
 
-      if (role === 'challenger' && myBoardId !== null && state.boards[myBoardId]) {
-        const b = state.boards[myBoardId];
+      const myBoardObj = state.boards.find(x => x.id === myBoardId);
+      if (role === 'challenger' && myBoardId !== null && myBoardObj) {
+        const b = myBoardObj;
+        const cMat = calcMaterial(b.fen);
+        document.getElementById('c-white-mat').innerHTML = cMat.wHtml;
+        document.getElementById('c-black-mat').innerHTML = cMat.bHtml;
         document.getElementById('c-white-name').textContent = `${activeProName} (White)`;
         updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
         updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
