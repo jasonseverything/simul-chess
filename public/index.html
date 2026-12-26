@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Simul Blitz Chess</title>
+  <title>15-Board Simul Blitz Chess</title>
   <style>
     :root {
       --bg-base: #0b1120;
@@ -65,20 +65,125 @@
     .board-actions { display: flex; gap: 8px; margin-top: 8px; }
     .board-actions button { flex: 1; padding: 7px 10px; font-size: 12px; border-radius: 7px; }
     #challenger-main .board-actions button { padding: 11px 12px; font-size: 14px; }
-    #lobby {
-      max-width: 500px; margin: 24px auto; background: var(--bg-surface); padding: 24px;
-      border-radius: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    /* Animated Lobby Background Layer */
+    #lobby-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
     }
-    #lobby h2 { margin: 0 0 16px 0; font-size: 20px; font-weight: 800; }
+    .bg-checker {
+      position: absolute; inset: -128px;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+      background-size: 64px 64px;
+      background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+      mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 80%);
+      -webkit-mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 80%);
+      animation: driftBoard 18s linear infinite;
+    }
+    @keyframes driftBoard {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(64px, 64px); }
+    }
+    .bg-orb {
+      position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.35;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: #2563eb; top: -80px; left: 10%; }
+    .orb-2 { width: 380px; height: 380px; background: #10b981; bottom: 5%; right: 10%; animation-delay: -5s; }
+    .orb-3 { width: 300px; height: 300px; background: #f59e0b; top: 35%; left: 45%; opacity: 0.18; animation-delay: -8s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -30px) scale(1.12); }
+    }
+    .floating-piece {
+      position: absolute; bottom: -60px; color: rgba(255, 255, 255, 0.06);
+      font-size: 44px; user-select: none;
+      animation: risePiece linear infinite;
+    }
+    @keyframes risePiece {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(-115vh) rotate(25deg); opacity: 0; }
+    }
+
+    header, #lobby, #lobby-spectator-wrap, #pro-grid, #challenger-view, #empty-pro-msg {
+      position: relative; z-index: 1;
+    }
+
+    #lobby {
+      max-width: 780px; margin: 18px auto 28px auto;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
+      backdrop-filter: blur(16px);
+      padding: 30px; border-radius: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 90px rgba(59, 130, 246, 0.14);
+    }
+    .arena-hero { text-align: center; margin-bottom: 24px; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      padding: 5px 13px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 10px #10b981; animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
+    .arena-title {
+      margin: 0; font-size: 34px; font-weight: 900; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 50%, #60a5fa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .arena-sub { margin: 8px 0 0 0; color: #94a3b8; font-size: 14px; font-weight: 500; }
+    .name-stage { max-width: 440px; margin: 0 auto 22px auto; }
+    .name-stage input {
+      width: 100%; text-align: center; font-weight: 700; font-size: 16px;
+      padding: 13px 16px; border-radius: 12px; border: 1px solid #475569;
+      background: rgba(11, 17, 32, 0.85);
+    }
+    .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+    .role-card {
+      background: rgba(11, 17, 32, 0.72); border: 1px solid #334155; border-radius: 16px;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .role-card:hover { transform: translateY(-2px); }
+    .role-card.pro-card { border-color: rgba(245, 158, 11, 0.4); box-shadow: inset 0 0 30px rgba(245, 158, 11, 0.06); }
+    .role-card.pro-card:hover { border-color: #f59e0b; box-shadow: 0 10px 28px rgba(245, 158, 11, 0.18); }
+    .role-card.challenger-card { border-color: rgba(16, 185, 129, 0.4); box-shadow: inset 0 0 30px rgba(16, 185, 129, 0.06); }
+    .role-card.challenger-card:hover { border-color: #10b981; box-shadow: 0 10px 28px rgba(16, 185, 129, 0.18); }
+    .role-badge { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+    .pro-card .role-badge { color: #fbbf24; }
+    .challenger-card .role-badge { color: #34d399; }
+    .role-card h3 { margin: 0 0 6px 0; font-size: 18px; font-weight: 800; }
+    .role-card p { margin: 0 0 14px 0; font-size: 13px; color: #94a3b8; line-height: 1.45; }
+    .btn-pro {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #0f172a;
+      font-weight: 900; width: 100%; padding: 12px; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+    }
+    .btn-pro:hover:not(:disabled) { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+    .btn-challenger {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff;
+      font-weight: 800; width: 100%; padding: 12px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+    .btn-challenger:hover:not(:disabled) { background: linear-gradient(135deg, #34d399 0%, #10b981 100%); }
+    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
     .seat-row {
-      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
-      margin-bottom: 6px; background: var(--bg-elevated); border: 1px solid #263348; border-radius: 10px; font-size: 14px;
+      display: flex; justify-content: space-between; align-items: center; padding: 9px 12px;
+      background: rgba(11, 17, 32, 0.85); border: 1px solid #263348; border-radius: 10px; font-size: 13px;
+    }
+    .seat-num {
+      background: #1e293b; color: #60a5fa; font-family: monospace; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; margin-right: 6px; font-size: 11px;
     }
     .status-pill {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
     }
-    .join-bar { display: flex; gap: 8px; margin-bottom: 20px; }
     input {
       flex: 1; min-width: 0; padding: 11px 14px; border-radius: 9px;
       border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); font-size: 16px; outline: none;
@@ -172,7 +277,7 @@
     @media (max-width: 640px) {
       body { padding: 8px; }
       header { padding: 10px 12px; }
-      .join-bar { flex-direction: column; }
+      .role-cards { grid-template-columns: 1fr; } .arena-title { font-size: 26px; } #lobby { padding: 18px; }
       #pro-grid.cols-1, #pro-grid.cols-2, #pro-grid.cols-3, #pro-grid.cols-4, #pro-grid.cols-5, #pro-grid.cols-6, #pro-grid.cols-7, #pro-grid.cols-8 { grid-template-columns: 1fr; max-width: 440px; }
       #challenger-main { padding: 10px; }
       #spectator-grid, #lobby-spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -181,6 +286,18 @@
   </style>
 </head>
 <body>
+  <div id="lobby-bg">
+    <div class="bg-checker"></div>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="floating-piece" style="left:8%; animation-duration:16s; animation-delay:0s;">♞</div>
+    <div class="floating-piece" style="left:22%; animation-duration:21s; animation-delay:-4s; font-size:52px;">♛</div>
+    <div class="floating-piece" style="left:40%; animation-duration:18s; animation-delay:-9s; font-size:38px;">♝</div>
+    <div class="floating-piece" style="left:65%; animation-duration:23s; animation-delay:-2s; font-size:50px;">♜</div>
+    <div class="floating-piece" style="left:82%; animation-duration:17s; animation-delay:-7s;">♚</div>
+    <div class="floating-piece" style="left:92%; animation-duration:20s; animation-delay:-12s; font-size:36px;">♟</div>
+  </div>
   <header>
     <div class="brand">
       <span>♟️ SIMUL BLITZ CHESS</span>
@@ -206,14 +323,41 @@
   </header>
 
   <div id="lobby">
-    <h2>Join the Simul</h2>
-    <button id="join-pro-btn" style="width: 100%; margin-bottom: 18px;">Enter as THE PRO (All Boards)</button>
-    <div class="join-bar">
-      <input type="text" id="player-name" placeholder="Enter your name..." />
-      <button id="join-challenger-btn" class="success">Join Simul</button>
+    <div class="arena-hero">
+      <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">ARENA OPEN • 5:00 BLITZ</span></div>
+      <h1 class="arena-title">SIMUL BLITZ ARENA</h1>
+      <p class="arena-sub">One Pro plays White on every board simultaneously against up to 15 people.</p>
     </div>
-    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.6px;">Current Challengers</div>
-    <div id="seat-list"></div>
+
+    <div class="name-stage">
+      <input type="text" id="player-name" placeholder="Type your name / gamertag first..." maxlength="15" />
+    </div>
+
+    <div class="role-cards">
+      <div class="role-card pro-card">
+        <div>
+          <div class="role-badge">♔ White Pieces • Host</div>
+          <h3>The Pro</h3>
+          <p>Command up to 15 boards at once, control the master clocks, and defend the arena.</p>
+        </div>
+        <button id="join-pro-btn" class="btn-pro">Enter as THE PRO</button>
+      </div>
+
+      <div class="role-card challenger-card">
+        <div>
+          <div class="role-badge">♚ Black Pieces • Contender</div>
+          <h3>Challenger</h3>
+          <p>Claim a board, queue premoves while the Pro is busy, and team up to take them down.</p>
+        </div>
+        <button id="join-challenger-btn" class="btn-challenger">Join Simul</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px;">Challenger Lineup</span>
+      <span id="lobby-seat-count" style="font-size:12px; font-weight:700; color:#60a5fa;">0 / 15 Seats Filled</span>
+    </div>
+    <div id="seat-list" class="roster-grid"></div>
   </div>
 
   <div id="lobby-spectator-wrap" class="hidden">
@@ -270,31 +414,50 @@
     };
 
     let isMuted = false;
+    let audioCtx = null;
     const SND_HOST = "https://lichess1.org";
     const SND_PATH = "/assets/sound/standard/";
     const REAL_SOUNDS = {
-      move: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
-      capture: new Audio(SND_HOST + SND_PATH + "Capture.mp3"),
-      check: new Audio(SND_HOST + SND_PATH + "Check.mp3"),
-      castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
-      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
-      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
-      tick: new Audio(SND_HOST + SND_PATH + "Move.mp3")
+      move: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
+      capture: new Audio(SND_HOST + SND_PATH + "Capture.ogg"),
+      check: new Audio(SND_HOST + SND_PATH + "Check.ogg"),
+      castle: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
+      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.ogg"),
+      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.ogg"),
+      tick: new Audio(SND_HOST + SND_PATH + "Move.ogg")
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
+
+    function playFallbackTone(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type === "check" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(type === "check" ? 880 : (type === "gameover" ? 523 : 240), now);
+        if (type === "check") osc.frequency.setValueAtTime(1174, now + 0.07);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.19);
+      } catch (e) {}
+    }
 
     let lastSoundTimestamp = 0;
     function playChessSound(type = "move") {
       if (isMuted) return;
       const now = Date.now();
-      if (now - lastSoundTimestamp < 250) return;
+      if (now - lastSoundTimestamp < 220) return;
       lastSoundTimestamp = now;
       try {
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
         sound.volume = type === "tick" ? 0.35 : 0.9;
-        sound.play().catch(() => {});
-      } catch (e) {}
+        sound.play().catch(() => playFallbackTone(type));
+      } catch (e) {
+        playFallbackTone(type);
+      }
     }
 
     function formatTime(sec) { return `${Math.floor(sec / 60).toString().padStart(2, '0')}:${(sec % 60).toString().padStart(2, '0')}`; }
@@ -556,6 +719,7 @@
       role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
+      document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
       document.getElementById('pro-controls').classList.remove('hidden');
       if (latestState) renderState(latestState);
@@ -570,6 +734,7 @@
       role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
+      document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
       document.getElementById('c-draw-btn').onclick = () => triggerDraw(boardId);
       document.getElementById('c-resign-btn').onclick = () => triggerResign(boardId);
@@ -584,6 +749,7 @@
       document.getElementById('empty-pro-msg').classList.add('hidden');
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
+      document.getElementById('lobby-bg').classList.remove('hidden');
     });
 
     document.getElementById('start-btn').onclick = () => socket.emit('startMatch');
@@ -613,7 +779,7 @@
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
             playedSignatures.add(`${b.id}:${b.fen}`);
-            if (b.lastMove && b.lastMove.check && soundToPlay !== 'gameover') soundToPlay = 'check';
+            if (((b.lastMove && b.lastMove.check) || b.inCheck) && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
             else if (b.lastMove && b.lastMove.castle && !['gameover', 'check', 'promote', 'capture'].includes(soundToPlay)) soundToPlay = 'castle';
@@ -655,11 +821,14 @@
         joinBtn.disabled = locked;
         joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
 
+        document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
+        document.getElementById('lobby-live-text').textContent = state.matchStarted ? 'MATCH IN PROGRESS • SPECTATING LIVE' : 'ARENA OPEN • 5:00 BLITZ';
         const seatList = document.getElementById('seat-list');
-        seatList.innerHTML = state.boards.length === 0 ? '<div style="color:var(--text-muted); font-size:14px;">No challengers joined yet.</div>' : '';
+        seatList.innerHTML = state.boards.length === 0 ? '<div style="color:var(--text-muted); font-size:13px; grid-column:1/-1; text-align:center; padding:12px;">Waiting for challengers to enter the arena...</div>' : '';
         state.boards.forEach(b => {
           const row = document.createElement('div'); row.className = 'seat-row';
-          row.innerHTML = `<span><strong>#${b.id + 1}</strong> ${b.challengerName}</span><span class="status-pill">${b.status}</span>`;
+          const numStr = String(b.id + 1).padStart(2, '0');
+          row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="seat-num">#${numStr}</span><strong>${b.challengerName}</strong></span><span class="status-pill">${b.status}</span>`;
           seatList.appendChild(row);
         });
 
