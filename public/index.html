@@ -438,7 +438,7 @@
     const REAL_SOUNDS = {
       move: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
       capture: new Audio(SND_HOST + SND_PATH + "Capture.ogg"),
-      check: new Audio(SND_HOST + SND_PATH + "Check.ogg"),
+      check: new Audio("/sounds/check.ogg"),
       castle: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
       promote: new Audio(SND_HOST + SND_PATH + "Confirmation.ogg"),
       gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.ogg"),
@@ -482,8 +482,10 @@
       try {
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
         if (type === "check") {
-          REAL_SOUNDS.move.play().catch(() => {});
-          playFallbackTone("check");
+          const chk = REAL_SOUNDS.check;
+          chk.currentTime = 0;
+          chk.volume = 1.0;
+          chk.play().catch(() => playFallbackTone("check"));
           return;
         }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
