@@ -436,13 +436,13 @@
     const SND_HOST = "https://lichess1.org";
     const SND_PATH = "/assets/sound/standard/";
     const REAL_SOUNDS = {
-      move: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
-      capture: new Audio(SND_HOST + SND_PATH + "Capture.ogg"),
-      check: new Audio("/sounds/check.ogg"),
-      castle: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
-      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.ogg"),
-      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.ogg"),
-      tick: new Audio(SND_HOST + SND_PATH + "Move.ogg")
+      move: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      capture: new Audio(SND_HOST + SND_PATH + "Capture.mp3"),
+      check: new Audio(SND_HOST + SND_PATH + "Check.mp3"),
+      castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
+      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
+      tick: new Audio(SND_HOST + SND_PATH + "Move.mp3")
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
@@ -483,9 +483,11 @@
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
         if (type === "check") {
           const chk = REAL_SOUNDS.check;
+          chk.pause();
           chk.currentTime = 0;
           chk.volume = 1.0;
-          chk.play().catch(() => playFallbackTone("check"));
+          const p = chk.play();
+          if (p && p.catch) p.catch(() => playFallbackTone("check"));
           return;
         }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
