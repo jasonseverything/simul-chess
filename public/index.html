@@ -486,7 +486,7 @@
   <script>
     const socket = io();
     let playedSignatures = new Set();
-    let role = null, myBoardId = null, latestState = null;
+    let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, dragSource = null;
     let pendingPromotions = {}; playedSignatures.clear();
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -910,6 +910,7 @@
     });
 
     socket.on('forceLobby', () => {
+      if (returnToLobbyTimer) { clearTimeout(returnToLobbyTimer); returnToLobbyTimer = null; }
       role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
       proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
@@ -1121,7 +1122,23 @@
         document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? `Waiting for ${activeProName} to start clocks...` : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : `Waiting for ${activeProName}...`)));
 
         document.getElementById('c-gameover').classList.toggle('hidden', !b.gameOver);
-        document.getElementById('c-gameover-text').textContent = b.status;
+        document.getElementById('c-gameover-text').textContent = b.gameOver ? `${b.status} • Returning to Spectator Arena...` : b.status;
+        if (b.gameOver && !returnToLobbyTimer) {
+          returnToLobbyTimer = setTimeout(() => {
+            returnToLobbyTimer = null;
+            role = null;
+            myBoardId = null;
+            renderedFens = {};
+            premoves = {};
+            selectedSquares = {};
+            pendingPromotions = {};
+            document.getElementById('challenger-view').classList.add('hidden');
+            document.getElementById('lobby').classList.remove('hidden');
+            const bg = document.getElementById('lobby-bg');
+            if (bg) bg.classList.remove('hidden');
+            if (latestState) renderState(latestState);
+          }, 3000);
+        }
         renderPromoOverlay(document.getElementById('c-promo'), b);
 
         updateDrawButton(document.getElementById('c-draw-btn'), b, 'challenger');
