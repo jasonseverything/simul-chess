@@ -435,14 +435,15 @@
     let audioCtx = null;
     const SND_HOST = "https://lichess1.org";
     const SND_PATH = "/assets/sound/standard/";
+    const LISP_PATH = "/assets/sound/lisp/";
     const REAL_SOUNDS = {
-      move: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
-      capture: new Audio(SND_HOST + SND_PATH + "Capture.ogg"),
-      check: new Audio("/sounds/check.ogg"),
-      castle: new Audio(SND_HOST + SND_PATH + "Move.ogg"),
-      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.ogg"),
-      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.ogg"),
-      tick: new Audio(SND_HOST + SND_PATH + "Move.ogg")
+      move: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      capture: new Audio(SND_HOST + SND_PATH + "Capture.mp3"),
+      check: new Audio(SND_HOST + LISP_PATH + "Check.mp3"),
+      castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
+      promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
+      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
+      tick: new Audio(SND_HOST + SND_PATH + "Move.mp3")
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
 
@@ -451,25 +452,14 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         const now = audioCtx.currentTime;
-        if (type === "check") {
-          [987.77, 1318.51].forEach((freq, i) => {
-            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + i * 0.065);
-            gain.gain.setValueAtTime(0.28, now + i * 0.065);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.28);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.29);
-          });
-          return;
-        }
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(type === "gameover" ? 523 : 240, now);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(type === "check" ? 880 : 240, now);
+        if (type === "check") osc.frequency.setValueAtTime(1174, now + 0.07);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(now); osc.stop(now + 0.19);
+        osc.start(now); osc.stop(now + 0.23);
       } catch (e) {}
     }
 
@@ -477,20 +467,15 @@
     function playChessSound(type = "move") {
       if (isMuted) return;
       const now = Date.now();
-      if (now - lastSoundTimestamp < 220) return;
+      if (now - lastSoundTimestamp < 180) return;
       lastSoundTimestamp = now;
       try {
-        Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
-        if (type === "check") {
-          const chk = REAL_SOUNDS.check;
-          chk.currentTime = 0;
-          chk.volume = 1.0;
-          chk.play().catch(() => playFallbackTone("check"));
-          return;
-        }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
-        sound.volume = type === "tick" ? 0.35 : 0.9;
-        sound.play().catch(() => playFallbackTone(type));
+        sound.pause();
+        sound.currentTime = 0;
+        sound.volume = type === "tick" ? 0.35 : 0.95;
+        const p = sound.play();
+        if (p && p.catch) p.catch(() => playFallbackTone(type));
       } catch (e) {
         playFallbackTone(type);
       }
