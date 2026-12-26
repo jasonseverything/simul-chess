@@ -42,6 +42,19 @@ function getLegalMovesMap(chess) {
   return map;
 }
 
+function getCheckedSquare(chess) {
+  if (!chess.inCheck()) return null;
+  const turn = chess.turn();
+  const grid = chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = grid[r][c];
+      if (cell && cell.type === 'k' && cell.color === turn) return cell.square;
+    }
+  }
+  return null;
+}
+
 function getPublicState() {
   return {
     matchStarted,
@@ -52,6 +65,8 @@ function getPublicState() {
       id: b.id,
       fen: b.chess.fen(),
       turn: b.chess.turn(),
+      inCheck: b.chess.inCheck(),
+      checkedSquare: getCheckedSquare(b.chess),
       challengerName: b.challengerName,
       whiteTime: b.whiteTime,
       blackTime: b.blackTime,
@@ -148,6 +163,19 @@ io.on('connection', (socket) => {
     if (role === 'pro' && socket.id !== proSocketId) return;
     if (!b.drawOfferBy) { b.drawOfferBy = role; }
     else if (b.drawOfferBy !== role) { b.gameOver = true; b.drawOfferBy = null; b.status = 'Draw by agreement!'; }
+    io.emit('stateUpdate', getPublicState());
+  });
+
+  socket.on('kickBoard', ({ boardId }) => {
+    if (socket.id !== proSocketId) return;
+    const idx = boards.findIndex(b => b.id === boardId);
+    if (idx === -1) return;
+    const kicked = boards[idx];
+    if (kicked.challengerSocketId) {
+      io.to(kicked.challengerSocketId).emit('kickedToLobby');
+    }
+    boards.splice(idx, 1);
+    io.emit('rebuildBoards');
     io.emit('stateUpdate', getPublicState());
   });
 
