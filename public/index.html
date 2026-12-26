@@ -308,6 +308,28 @@
       padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 900; margin-right: 5px; flex-shrink: 0;
     }
     .kick-btn:hover:not(:disabled) { background: #dc2626; color: #fff; }
+    .spec-toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    #lobby-spotlight {
+      max-width: 480px; margin: 0 auto 20px auto;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 2px solid #3b82f6; border-radius: 16px; padding: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 40px rgba(59, 130, 246, 0.18);
+    }
+    #lobby-spotlight .coord-rank, #lobby-spotlight .coord-file { display: block !important; }
+    #lobby-spectator-grid.cols-2 { grid-template-columns: repeat(2, minmax(240px, 420px)); justify-content: center; }
+    #lobby-spectator-grid.cols-3 { grid-template-columns: repeat(3, minmax(210px, 340px)); justify-content: center; }
+    #lobby-spectator-grid.cols-4 { grid-template-columns: repeat(4, minmax(180px, 270px)); justify-content: center; }
+    #lobby-spectator-grid.cols-5 { grid-template-columns: repeat(5, minmax(160px, 230px)); justify-content: center; }
+    #lobby-spectator-grid .board-card { cursor: pointer; }
+    #lobby-spectator-grid .board-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
+    @media (max-width: 640px) {
+      #lobby-spectator-grid.cols-2, #lobby-spectator-grid.cols-3, #lobby-spectator-grid.cols-4, #lobby-spectator-grid.cols-5 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -405,8 +427,35 @@
   </div>
 
   <div id="lobby-spectator-wrap" class="hidden">
-    <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.6px;">LIVE SIMUL BOARDS (SPECTATING)</div>
-    <div id="lobby-spectator-grid"></div>
+    <div id="lobby-spotlight" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <span style="font-size:11px; font-weight:800; color:#60a5fa; letter-spacing:0.8px;">📺 FEATURED BOARD SPOTLIGHT</span>
+        <div style="display:flex; gap:6px;">
+          <button id="spot-flip-btn" class="secondary" style="padding:4px 9px; font-size:11px;">⇅ Flip</button>
+          <button id="spot-close-btn" class="danger" style="padding:4px 9px; font-size:11px;">✕ Close</button>
+        </div>
+      </div>
+      <div class="card-header"><span class="player-label"><span id="spot-top-name"></span><span id="spot-top-mat" class="mat-bar"></span></span><span id="spot-top-clock" class="clock">05:00</span></div>
+      <div class="board-stage">
+        <div id="spot-board" class="chess-grid"></div>
+        <div id="spot-gameover" class="gameover-banner hidden"><div id="spot-gameover-text" class="gameover-pill"></div></div>
+      </div>
+      <div class="card-footer"><span class="player-label"><span id="spot-bot-name"></span><span id="spot-bot-mat" class="mat-bar"></span></span><span id="spot-bot-clock" class="clock">05:00</span></div>
+    </div>
+
+    <div class="spec-toolbar">
+      <div>
+        <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.6px;">LIVE SIMUL BOARDS (SPECTATING)</div>
+        <div style="font-size: 11px; color: #64748b;">Click any board below to spotlight & zoom in</div>
+      </div>
+      <select id="spec-cols-select" class="pro-select" title="Spectator grid size">
+        <option value="2">2 Across</option>
+        <option value="3" selected>3 Across</option>
+        <option value="4">4 Across</option>
+        <option value="5">5 Across</option>
+      </select>
+    </div>
+    <div id="lobby-spectator-grid" class="cols-3"></div>
   </div>
 
   <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Simul" in the lobby...</div>
@@ -741,13 +790,21 @@
         card.className = 'board-card';
         card.id = `${prefix}-card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span id="${prefix}-pro-name-${id}" class="player-label">PRO</span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span class="player-label"><span id="${prefix}-pro-name-${id}">PRO</span><span id="${prefix}-wmat-${id}" class="mat-bar"></span></span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
           <div class="board-stage">
             <div id="${prefix}-board-${id}" class="chess-grid"></div>
             <div id="${prefix}-gameover-${id}" class="gameover-banner hidden"><div id="${prefix}-gameover-text-${id}" class="gameover-pill"></div></div>
           </div>
-          <div class="card-footer"><span id="${prefix}-name-${id}" class="player-label"></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div>
+          <div class="card-footer"><span class="player-label"><span id="${prefix}-name-${id}"></span><span id="${prefix}-bmat-${id}" class="mat-bar"></span></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div>
         `;
+        if (prefix === 'ls') {
+          card.onclick = () => {
+            spotlightBoardId = id;
+            renderedFens['spot-board'] = null;
+            if (latestState) renderState(latestState);
+            document.getElementById('lobby-spotlight').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          };
+        }
         container.appendChild(card);
       }
       return card;
@@ -801,6 +858,22 @@
       isMuted = !isMuted;
       document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
       if (!isMuted) playChessSound('move');
+    };
+
+    let spotlightBoardId = null;
+    let spotlightOrientation = 'white';
+
+    document.getElementById('spec-cols-select').onchange = (e) => {
+      lobbySpecGrid.className = `cols-${e.target.value}`;
+    };
+    document.getElementById('spot-flip-btn').onclick = () => {
+      spotlightOrientation = spotlightOrientation === 'white' ? 'black' : 'white';
+      renderedFens['spot-board'] = null;
+      if (latestState) renderState(latestState);
+    };
+    document.getElementById('spot-close-btn').onclick = () => {
+      spotlightBoardId = null;
+      document.getElementById('lobby-spotlight').classList.add('hidden');
     };
 
     document.getElementById('pro-cols-select').onchange = () => { if (latestState) renderState(latestState); };
@@ -969,10 +1042,33 @@
         }
 
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
+        const spotEl = document.getElementById('lobby-spotlight');
+        const spotBoard = spotlightBoardId !== null ? state.boards.find(x => x.id === spotlightBoardId) : null;
+        if (!spotBoard) {
+          spotlightBoardId = null;
+          spotEl.classList.add('hidden');
+        } else {
+          spotEl.classList.remove('hidden');
+          const sMat = calcMaterial(spotBoard.fen);
+          const isWhiteBottom = spotlightOrientation === 'white';
+          document.getElementById('spot-top-name').textContent = isWhiteBottom ? `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)` : `${activeProName} (White)`;
+          document.getElementById('spot-bot-name').textContent = isWhiteBottom ? `${activeProName} (White)` : `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)`;
+          document.getElementById('spot-top-mat').innerHTML = isWhiteBottom ? sMat.bHtml : sMat.wHtml;
+          document.getElementById('spot-bot-mat').innerHTML = isWhiteBottom ? sMat.wHtml : sMat.bHtml;
+          updateClockStyle(document.getElementById('spot-top-clock'), state.matchStarted && !spotBoard.gameOver && spotBoard.turn === (isWhiteBottom ? 'b' : 'w'), isWhiteBottom ? spotBoard.blackTime : spotBoard.whiteTime);
+          updateClockStyle(document.getElementById('spot-bot-clock'), state.matchStarted && !spotBoard.gameOver && spotBoard.turn === (isWhiteBottom ? 'w' : 'b'), isWhiteBottom ? spotBoard.whiteTime : spotBoard.blackTime);
+          document.getElementById('spot-gameover').classList.toggle('hidden', !spotBoard.gameOver);
+          document.getElementById('spot-gameover-text').textContent = spotBoard.status;
+          drawChessboard(document.getElementById('spot-board'), spotBoard, spotlightOrientation, false);
+        }
+
         state.boards.forEach(b => {
           const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
+          const lMat = calcMaterial(b.fen);
           document.getElementById(`ls-pro-name-${b.id}`).textContent = activeProName;
           document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
+          document.getElementById(`ls-wmat-${b.id}`).innerHTML = lMat.wHtml;
+          document.getElementById(`ls-bmat-${b.id}`).innerHTML = lMat.bHtml;
           updateClockStyle(document.getElementById(`ls-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           updateClockStyle(document.getElementById(`ls-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
           document.getElementById(`ls-gameover-${b.id}`).classList.toggle('hidden', !b.gameOver);
