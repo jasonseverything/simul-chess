@@ -634,7 +634,7 @@
       const pmKey = pm ? `${pm.from}-${pm.to}` : '';
       const lastMoveKey = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
       const checkKey = boardData.checkedSquare || '';
-      const stateKey = `${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}`;
+      const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}`;
       if (renderedFens[cacheKey] === stateKey) return;
       const prevFen = renderedFens[cacheKey] ? renderedFens[cacheKey].split('|')[0] : null;
       renderedFens[cacheKey] = stateKey;
