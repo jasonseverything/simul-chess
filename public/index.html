@@ -276,7 +276,10 @@
     body.theme-blue { --sq-light: #dee3e6; --sq-dark: #8ca2ad; }
     body.theme-wood { --sq-light: #f0d9b5; --sq-dark: #b58863; }
     .sq.in-check { background: radial-gradient(circle, #ff2a2a 0%, #dc2626 62%, transparent 100%) !important; }
-    .mat-bar { display: inline-flex; align-items: center; gap: 3px; margin-left: 5px; font-size: 11px; color: #94a3b8; font-weight: 800; }
+    .mat-bar { display: inline-flex; align-items: center; gap: 1px; margin-left: 6px; font-size: 11px; color: #94a3b8; font-weight: 800; }
+    .cap-svg { display: inline-flex; width: 14px; height: 14px; margin-right: -3px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+    .cap-svg svg { width: 100%; height: 100%; }
+    .mat-adv { margin-left: 5px; background: rgba(148, 163, 184, 0.2); color: #f8fafc; padding: 1px 5px; border-radius: 4px; font-size: 10px; }
     .mat-adv { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 10px; }
     .kick-btn {
       background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35);
@@ -467,6 +470,13 @@
       lastSoundTimestamp = now;
       try {
         Object.values(REAL_SOUNDS).forEach(s => { s.pause(); s.currentTime = 0; });
+        if (type === "check") {
+          const chk = REAL_SOUNDS.check;
+          chk.volume = 0.95;
+          const p = chk.play();
+          if (p && p.catch) p.catch(() => playFallbackTone("check"));
+          return;
+        }
         const sound = REAL_SOUNDS[type] || REAL_SOUNDS.move;
         sound.volume = type === "tick" ? 0.35 : 0.9;
         sound.play().catch(() => playFallbackTone(type));
@@ -725,7 +735,6 @@
       const counts = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
       const start = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 };
       const vals = { p:1, n:3, b:3, r:5, q:9 };
-      const icons = { p:'♟', n:'♞', b:'♝', r:'♜', q:'♛' };
       for (const ch of fen.split(' ')[0]) {
         if (ch in counts) counts[ch]++;
       }
@@ -735,8 +744,8 @@
         const lostWhite = Math.max(0, start[t.toUpperCase()] - counts[t.toUpperCase()]);
         wScore += lostBlack * vals[t];
         bScore += lostWhite * vals[t];
-        wCaptured += icons[t].repeat(lostBlack);
-        bCaptured += icons[t].repeat(lostWhite);
+        for (let i = 0; i < lostBlack; i++) wCaptured += `<span class="cap-svg">${SVG_PIECES[t]}</span>`;
+        for (let i = 0; i < lostWhite; i++) bCaptured += `<span class="cap-svg">${SVG_PIECES[t.toUpperCase()]}</span>`;
       }
       return {
         wHtml: `${wCaptured}${wScore > bScore ? `<span class="mat-adv">+${wScore - bScore}</span>` : ''}`,
@@ -841,7 +850,7 @@
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
             playedSignatures.add(`${b.id}:${b.fen}`);
-            if (((b.lastMove && b.lastMove.check) || b.inCheck) && soundToPlay !== 'gameover') soundToPlay = 'check';
+            if ((b.inCheck || (b.lastMove && b.lastMove.check)) && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
             else if (b.lastMove && b.lastMove.captured && !['gameover', 'check', 'promote'].includes(soundToPlay)) soundToPlay = 'capture';
             else if (b.lastMove && b.lastMove.castle && !['gameover', 'check', 'promote', 'capture'].includes(soundToPlay)) soundToPlay = 'castle';
