@@ -439,10 +439,10 @@
     const REAL_SOUNDS = {
       move: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
       capture: new Audio(SND_HOST + SND_PATH + "Capture.mp3"),
-      check: new Audio(SND_HOST + LISP_PATH + "Check.mp3"),
+      check: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
       castle: new Audio(SND_HOST + SND_PATH + "Move.mp3"),
       promote: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
-      gameover: new Audio(SND_HOST + SND_PATH + "GenericNotify.mp3"),
+      gameover: new Audio(SND_HOST + SND_PATH + "Confirmation.mp3"),
       tick: new Audio(SND_HOST + SND_PATH + "Move.mp3")
     };
     Object.values(REAL_SOUNDS).forEach(a => { a.preload = "auto"; a.volume = 0.9; });
