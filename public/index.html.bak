@@ -2300,21 +2300,45 @@
       return peerAudioPrefs[peerId];
     }
 
-    function renderVoiceRoster() {
+    let renderedVoicePeerIdsKey = "";
+
+    function applyPeerAudioOutput(peerId) {
+      const audio = peerAudioEls[peerId];
+      if (!audio) return;
+      const pref = getPeerPref(peerId);
+      audio.volume = pref.volume;
+      audio.muted = pref.muted || pref.volume <= 0.001;
+    }
+
+    function renderVoiceRoster(forceRebuild = false) {
       const bar = document.getElementById('voice-roster-bar');
       const listEl = document.getElementById('voice-peers-list');
       if (!bar || !listEl) return;
       if (!inVoice || voiceRosterData.length === 0) {
         bar.classList.add('hidden');
         listEl.innerHTML = '';
+        renderedVoicePeerIdsKey = '';
         return;
       }
       bar.classList.remove('hidden');
+
+      const currentIdsKey = voiceRosterData.map(p => `${p.id}:${p.name}`).join('|');
+      if (!forceRebuild && currentIdsKey === renderedVoicePeerIdsKey) {
+        // Update speaking glow in-place without destroying active range sliders mid-drag!
+        voiceRosterData.forEach(peer => {
+          const chip = document.getElementById(`vpeer-${peer.id}`);
+          if (chip) chip.classList.toggle('speaking', Boolean(peer.speaking));
+        });
+        return;
+      }
+
+      renderedVoicePeerIdsKey = currentIdsKey;
       listEl.innerHTML = '';
 
       voiceRosterData.forEach(peer => {
         const isSelf = peer.id === socket.id;
         const chip = document.createElement('div');
+        chip.id = `vpeer-${peer.id}`;
         chip.className = `voice-peer-chip${peer.speaking ? ' speaking' : ''}`;
 
         const wave = document.createElement('span');
@@ -2333,15 +2357,18 @@
           ctrlWrap.style.display = 'inline-flex';
           ctrlWrap.style.alignItems = 'center';
           ctrlWrap.style.gap = '8px';
+
           const muteBtn = document.createElement('button');
           muteBtn.type = 'button';
-          muteBtn.className = `peer-mute-btn ${pref.muted ? 'danger' : 'secondary'}`;
-          muteBtn.title = pref.muted ? 'Unmute User' : 'Mute User';
-          muteBtn.textContent = pref.muted ? '🔇' : '🔊';
+          const isEffectivelyMuted = pref.muted || pref.volume <= 0.001;
+          muteBtn.className = `peer-mute-btn ${isEffectivelyMuted ? 'danger' : 'secondary'}`;
+          muteBtn.title = isEffectivelyMuted ? 'Unmute User' : 'Mute User';
+          muteBtn.textContent = isEffectivelyMuted ? '🔇' : '🔊';
           muteBtn.onclick = () => {
             pref.muted = !pref.muted;
-            if (peerAudioEls[peer.id]) peerAudioEls[peer.id].muted = pref.muted;
-            renderVoiceRoster();
+            if (!pref.muted && pref.volume <= 0.001) pref.volume = 0.5;
+            applyPeerAudioOutput(peer.id);
+            renderVoiceRoster(true);
           };
           ctrlWrap.appendChild(muteBtn);
 
@@ -2350,14 +2377,22 @@
           volSlider.className = 'peer-vol-slider';
           volSlider.min = '0';
           volSlider.max = '100';
-          volSlider.value = String(Math.round(pref.volume * 100));
+          volSlider.step = '1';
+          volSlider.value = String(pref.muted ? 0 : Math.round(pref.volume * 100));
           volSlider.title = `Volume: ${volSlider.value}%`;
-          volSlider.oninput = (e) => {
-            const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)) / 100;
+
+          const handleSlide = (e) => {
+            const raw = Number(e.target.value);
+            const v = Math.max(0, Math.min(100, Number.isFinite(raw) ? raw : 0)) / 100;
             pref.volume = v;
+            pref.muted = v <= 0.001;
             volSlider.title = `Volume: ${Math.round(v * 100)}%`;
-            if (peerAudioEls[peer.id]) peerAudioEls[peer.id].volume = v;
+            muteBtn.className = `peer-mute-btn ${pref.muted ? 'danger' : 'secondary'}`;
+            muteBtn.textContent = pref.muted ? '🔇' : '🔊';
+            applyPeerAudioOutput(peer.id);
           };
+          volSlider.addEventListener('input', handleSlide);
+          volSlider.addEventListener('change', handleSlide);
           ctrlWrap.appendChild(volSlider);
           chip.appendChild(ctrlWrap);
         }
@@ -2436,9 +2471,7 @@
           document.body.appendChild(audio);
           peerAudioEls[peerId] = audio;
         }
-        const pref = getPeerPref(peerId);
-        audio.muted = pref.muted;
-        audio.volume = pref.volume;
+        applyPeerAudioOutput(peerId);
         audio.srcObject = e.streams[0];
         audio.play().catch(() => {});
       };
