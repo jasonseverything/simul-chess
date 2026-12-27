@@ -1953,21 +1953,42 @@
     }
 
     function updateFaviconForTheme(theme) {
-      const oldLink = document.getElementById('app-favicon');
-      if (oldLink) oldLink.remove();
       const palettes = {
         green: { light: '#eeeed2', dark: '#769656' },
         blue:  { light: '#dee3e6', dark: '#8ca2ad' },
         wood:  { light: '#f0d9b5', dark: '#b58863' }
       };
       const pal = palettes[theme] || palettes.green;
-      const ns = "http://www." + "w3.org/2000/svg";
-      const svg = `<svg xmlns="${ns}" viewBox="0 0 64 64"><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath><g clip-path="url(#c)"><rect x="0" y="0" width="32" height="32" fill="${pal.light}"/><rect x="32" y="0" width="32" height="32" fill="${pal.dark}"/><rect x="0" y="32" width="32" height="32" fill="${pal.dark}"/><rect x="32" y="32" width="32" height="32" fill="${pal.light}"/></g></svg>`;
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const r = 14;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.arcTo(64, 0, 64, 64, r);
+      ctx.arcTo(64, 64, 0, 64, r);
+      ctx.arcTo(0, 64, 0, 0, r);
+      ctx.arcTo(0, 0, 64, 0, r);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.fillStyle = pal.light;
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillRect(32, 32, 32, 32);
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(32, 0, 32, 32);
+      ctx.fillRect(0, 32, 32, 32);
+
+      const pngUrl = canvas.toDataURL('image/png');
+      document.querySelectorAll("link[rel*='icon']").forEach(el => el.remove());
       const link = document.createElement('link');
       link.id = 'app-favicon';
       link.rel = 'icon';
-      link.type = 'image/svg+xml';
-      link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+      link.type = 'image/png';
+      link.href = pngUrl;
       document.head.appendChild(link);
     }
 
