@@ -668,6 +668,10 @@
         </div>
       </div>
 
+      <div id="challenger-header-controls" class="toolbar-group hidden" title="Seat Controls">
+        <button type="button" id="c-leave-btn" class="secondary">← Leave</button>
+      </div>
+
       <div id="pro-controls" class="hidden" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <div class="toolbar-group" title="Clock & Grid Layout">
           <span class="toolbar-label">Setup</span>
@@ -803,7 +807,6 @@
         <button id="c-draw-btn" class="secondary">½ Offer Draw</button>
         <button id="c-resign-btn" class="danger">🏳️ Resign</button>
       </div>
-      <button type="button" id="c-leave-btn" class="secondary" style="width:100%; margin-top:8px; padding:9px; font-size:13px;">← Leave Seat & Return to Lobby</button>
     </div>
 
     <div id="spectator-section" class="hidden">
@@ -1299,6 +1302,7 @@
     socket.on('kickedToLobby', () => {
       role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
       document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       const bg = document.getElementById('lobby-bg');
       if (bg) bg.classList.remove('hidden');
@@ -1645,6 +1649,7 @@
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
       document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       document.getElementById('lobby-bg').classList.remove('hidden');
     });
@@ -1925,6 +1930,7 @@
             selectedSquares = {};
             pendingPromotions = {};
             document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-header-controls').classList.add('hidden');
             document.getElementById('lobby').classList.remove('hidden');
             const bg = document.getElementById('lobby-bg');
             if (bg) bg.classList.remove('hidden');
@@ -1935,7 +1941,7 @@
 
         updateDrawButton(document.getElementById('c-draw-btn'), b, 'challenger');
         document.getElementById('c-resign-btn').disabled = !state.matchStarted || b.gameOver;
-        document.getElementById('c-leave-btn').classList.toggle('hidden', state.matchStarted);
+        document.getElementById('challenger-header-controls').classList.toggle('hidden', state.matchStarted);
 
         drawChessboard(document.getElementById('challenger-board'), b, 'black', true);
 
@@ -1995,6 +2001,7 @@
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
       document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('challenger-main').classList.remove('focused-mode');
       document.getElementById('c-focus-btn').textContent = '⤢ Focus';
       document.getElementById('lobby').classList.remove('hidden');
