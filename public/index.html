@@ -167,9 +167,9 @@
     }
     .lobby-split {
       display: grid;
-      grid-template-columns: minmax(0, 370px) minmax(0, 1fr);
-      gap: 28px;
-      align-items: start;
+      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: stretch;
     }
     @media (max-width: 900px) {
       .lobby-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -449,10 +449,14 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 40px rgba(59, 130, 246, 0.18);
     }
     #lobby-spotlight .coord-rank, #lobby-spotlight .coord-file { display: block !important; }
-    #lobby-spectator-grid.cols-2 { grid-template-columns: repeat(2, minmax(240px, 420px)); justify-content: center; }
-    #lobby-spectator-grid.cols-3 { grid-template-columns: repeat(3, minmax(210px, 340px)); justify-content: center; }
-    #lobby-spectator-grid.cols-4 { grid-template-columns: repeat(4, minmax(180px, 270px)); justify-content: center; }
-    #lobby-spectator-grid.cols-5 { grid-template-columns: repeat(5, minmax(160px, 230px)); justify-content: center; }
+    #lobby-spectator-grid.cols-1 { grid-template-columns: minmax(260px, 440px); justify-content: center; }
+    #lobby-spectator-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    #lobby-spectator-grid.cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
     #lobby-spectator-grid .board-card { cursor: pointer; }
     #lobby-spectator-grid .board-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
     @media (max-width: 640px) {
@@ -919,7 +923,6 @@
                   <div class="role-box-tag">Black Pieces • Contender</div>
                 </div>
               </div>
-              <p class="role-box-desc">Take Black on your own board, queue premoves while the Pro is busy, and team up with the room to beat the host.</p>
               <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Simul</button>
             </div>
 
@@ -931,7 +934,6 @@
                   <div class="role-box-tag">White Pieces • Host</div>
                 </div>
               </div>
-              <p class="role-box-desc">Take White on every active board at once, control the master clocks, and defend against the whole room.</p>
               <button type="button" id="join-pro-btn" class="btn-pro role-action-btn">Enter as THE PRO</button>
             </div>
           </div>
@@ -945,11 +947,16 @@
             <span id="lobby-seat-count" style="font-size:12px; font-weight:700; color:#60a5fa;">0 / 15 Active</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <select id="spec-cols-select" class="pro-select" title="Spectator grid size">
-              <option value="2" selected>2 Across</option>
-              <option value="3">3 Across</option>
-              <option value="4">4 Across</option>
-              <option value="5">5 Across</option>
+            <select id="spec-cols-select" class="pro-select" title="Boards per row">
+              <option value="auto" selected>⊞ Auto Fit</option>
+              <option value="1">⊞ 1 Across</option>
+              <option value="2">⊞ 2 Across</option>
+              <option value="3">⊞ 3 Across</option>
+              <option value="4">⊞ 4 Across</option>
+              <option value="5">⊞ 5 Across</option>
+              <option value="6">⊞ 6 Across</option>
+              <option value="7">⊞ 7 Across</option>
+              <option value="8">⊞ 8 Across</option>
             </select>
             <button type="button" id="copy-invite-btn" class="invite-pill-btn" style="margin-top:0;">🔗 Copy Invite Link</button>
           </div>
@@ -981,11 +988,12 @@
           <div id="lobby-spectator-grid" class="cols-2"></div>
         </div>
 
-        <div class="lobby-ticker">
-          <span class="ticker-tag">LIVE</span>
-          <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
-        </div>
       </div>
+    </div>
+
+    <div class="lobby-ticker" style="margin-top: 16px;">
+      <span class="ticker-tag">LIVE</span>
+      <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
     </div>
   </div>
 
@@ -1981,8 +1989,18 @@
     let spotlightBoardId = null;
     let spotlightOrientation = 'white';
 
-    document.getElementById('spec-cols-select').onchange = (e) => {
-      lobbySpecGrid.className = `cols-${e.target.value}`;
+    function applyLobbySpecCols(count) {
+      const sel = document.getElementById('spec-cols-select');
+      const val = sel ? sel.value : 'auto';
+      if (val !== 'auto') {
+        lobbySpecGrid.className = `cols-${val}`;
+      } else {
+        const best = count <= 1 ? 1 : (count <= 4 ? 2 : (count <= 6 || count === 9 ? 3 : (count <= 12 ? 4 : 5)));
+        lobbySpecGrid.className = `cols-${best}`;
+      }
+    }
+    document.getElementById('spec-cols-select').onchange = () => {
+      applyLobbySpecCols(latestState ? latestState.boards.length : 0);
     };
     document.getElementById('spot-flip-btn').onclick = () => {
       spotlightOrientation = spotlightOrientation === 'white' ? 'black' : 'white';
@@ -2205,6 +2223,7 @@
         });
 
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
+        applyLobbySpecCols(state.boards.length);
         const spotEl = document.getElementById('lobby-spotlight');
         const spotBoard = spotlightBoardId !== null ? state.boards.find(x => x.id === spotlightBoardId) : null;
         if (!spotBoard) {
