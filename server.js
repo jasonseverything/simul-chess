@@ -15,6 +15,7 @@ let matchStarted = false;
 let boards = [];
 let proSocketId = null;
 let proName = 'THE PRO';
+let chatHistory = [];
 
 function createBoard(id, name, socketId) {
   return {
@@ -99,6 +100,7 @@ setInterval(() => {
 
 io.on('connection', (socket) => {
   socket.emit('stateUpdate', getPublicState());
+  socket.emit('chatHistory', chatHistory);
 
   socket.on('joinPro', (data) => {
     if (proSocketId !== null) return;
@@ -194,17 +196,20 @@ io.on('connection', (socket) => {
   });
 
   socket.on('chatMessage', ({ text, sender, roleTag }) => {
-    const cleanText = String(text || '').trim().slice(0, 180);
+    const cleanText = String(text || '').trim().slice(0, 140);
     if (!cleanText) return;
     const cleanSender = String(sender || 'Spectator').trim().slice(0, 18) || 'Spectator';
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
-    io.emit('chatBroadcast', {
+    const msgObj = {
       id: Date.now() + Math.random(),
       sender: cleanSender,
       roleTag: validTag,
       text: cleanText,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
+    };
+    chatHistory.push(msgObj);
+    if (chatHistory.length > 100) chatHistory.shift();
+    io.emit('chatBroadcast', msgObj);
   });
 
   socket.on('resetAll', () => {
@@ -219,6 +224,9 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     if (socket.id === proSocketId) { proSocketId = null; io.emit('stateUpdate', getPublicState()); }
+    if (io.engine.clientsCount === 0) {
+      chatHistory = [];
+    }
   });
 });
 

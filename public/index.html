@@ -742,7 +742,7 @@
       <div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Multiboard Chess chat!</div>
     </div>
     <form id="chat-form" class="chat-form">
-      <input type="text" id="chat-input" placeholder="Send a message..." maxlength="180" autocomplete="off" />
+      <input type="text" id="chat-input" placeholder="Message (max 140)..." maxlength="140" autocomplete="off" /><span id="chat-char-count" style="font-size:10px; color:#64748b; align-self:center; min-width:34px; text-align:right; font-family:monospace;">0/140</span>
       <button type="submit" class="success">Send</button>
     </form>
   </div>
@@ -1263,9 +1263,58 @@
       }
       socket.emit('chatMessage', { text, sender, roleTag });
       input.value = '';
+      chatCharCountEl.textContent = '0/140';
+      chatCharCountEl.style.color = '#64748b';
     };
 
+    const chatInputEl = document.getElementById('chat-input');
+    const chatCharCountEl = document.getElementById('chat-char-count');
+    chatInputEl.oninput = () => {
+      const len = chatInputEl.value.length;
+      chatCharCountEl.textContent = `${len}/140`;
+      chatCharCountEl.style.color = len >= 130 ? '#f59e0b' : '#64748b';
+    };
+
+    function appendChatMsg(msg, countUnread = true) {
+      if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
+        chatMessagesEl.innerHTML = '';
+      }
+      const item = document.createElement('div');
+      item.className = 'chat-msg';
+      const meta = document.createElement('div');
+      meta.className = 'chat-msg-meta';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = `chat-name-${msg.roleTag}`;
+      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'chat-time';
+      timeSpan.textContent = msg.time;
+      meta.appendChild(nameSpan);
+      meta.appendChild(timeSpan);
+
+      const bodyDiv = document.createElement('div');
+      bodyDiv.textContent = msg.text;
+      item.appendChild(meta);
+      item.appendChild(bodyDiv);
+      chatMessagesEl.appendChild(item);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+      if (countUnread && !chatOpen) {
+        unreadChatCount++;
+        chatUnreadEl.textContent = unreadChatCount > 9 ? '9+' : unreadChatCount;
+        chatUnreadEl.classList.remove('hidden');
+      }
+    }
+
+    socket.on('chatHistory', (history) => {
+      if (!Array.isArray(history) || history.length === 0) return;
+      chatMessagesEl.innerHTML = '';
+      history.forEach(m => appendChatMsg(m, false));
+    });
+
     socket.on('chatBroadcast', (msg) => {
+      appendChatMsg(msg, true);
+      if (false) {
       if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
         chatMessagesEl.innerHTML = '';
       }
