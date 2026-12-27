@@ -204,15 +204,15 @@
       background: rgba(11, 17, 32, 0.65); color: #f8fafc;
     }
     .name-stage input:focus { outline: none; border-color: #60a5fa; }
-    .side-stack { display: flex; flex-direction: column; gap: 12px; }
+    .side-stack { display: flex; flex-direction: column; gap: 14px; }
     .role-box {
-      background: rgba(11, 17, 32, 0.52);
+      background: rgba(11, 17, 32, 0.55);
       border: 1px solid #334155;
       border-radius: 16px;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .role-box:hover { transform: translateY(-2px); }
@@ -232,42 +232,59 @@
       border-color: #f59e0b;
       box-shadow: 0 10px 26px rgba(245, 158, 11, 0.2);
     }
-    .role-box-top {
+    .role-box-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 14px;
     }
-    .role-box-title { font-size: 18px; font-weight: 900; color: #f8fafc; }
-    .challenger-box .role-box-tag { font-size: 11px; font-weight: 800; color: #34d399; text-transform: uppercase; letter-spacing: 0.6px; }
-    .pro-box .role-box-tag { font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.6px; }
-    .role-box-desc { font-size: 13px; color: #94a3b8; line-height: 1.45; margin: 0; }
-    .btn-with-piece {
+    .big-role-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      padding: 6px;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+    }
+    .challenger-box .big-role-logo {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.22);
+    }
+    .pro-box .big-role-logo {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.22);
+    }
+    .big-role-logo svg { width: 100%; height: 100%; }
+    .role-box-title { font-size: 18px; font-weight: 900; color: #f8fafc; line-height: 1.2; }
+    .challenger-box .role-box-tag { font-size: 11px; font-weight: 800; color: #34d399; text-transform: uppercase; letter-spacing: 0.6px; }
+    .pro-box .role-box-tag { font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.6px; }
+    .role-box-desc { font-size: 13px; color: #94a3b8; line-height: 1.45; margin: 0; }
+    .role-action-btn {
       width: 100%;
       padding: 13px 16px;
       font-size: 15px;
       border-radius: 11px;
     }
-    .btn-piece-logo {
-      display: inline-flex;
-      width: 22px;
-      height: 22px;
-      flex-shrink: 0;
-    }
-    .btn-piece-logo svg { width: 100%; height: 100%; }
     .lobby-right {
       background: rgba(11, 17, 32, 0.35);
       border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: 16px;
       padding: 18px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
     }
     .lineup-header {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 14px; gap: 10px; flex-wrap: wrap;
+    }
+    #lobby-spectator-grid {
+      display: grid;
+      gap: 12px;
+      width: 100%;
     }
     .roster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     @media (max-width: 640px) { .roster-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -861,7 +878,7 @@
       <div class="lobby-left">
         <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">LOBBY OPEN • 5:00 BLITZ</span></div>
         <h1 class="arena-title">One Pro plays White on every board.</h1>
-        <p class="arena-sub">Up to 15 people play Black against them, all at the same time.</p>
+        <p class="arena-sub">Up to 15 challengers take Black simultaneously in real time.</p>
 
         <div class="name-stage">
           <label class="field-label" for="player-name">Your name or gamertag</label>
@@ -872,41 +889,74 @@
           <span class="field-label">Choose your side</span>
           <div class="side-stack">
             <div class="role-box challenger-box">
-              <div class="role-box-top">
-                <span class="role-box-title">Challenger</span>
-                <span class="role-box-tag">Black Pieces • Contender</span>
+              <div class="role-box-header">
+                <div id="challenger-pawn-icon" class="big-role-logo"></div>
+                <div>
+                  <div class="role-box-title">Challenger</div>
+                  <div class="role-box-tag">Black Pieces • Contender</div>
+                </div>
               </div>
-              <p class="role-box-desc">Claim a board, queue premoves while the Pro is busy, and team up to take them down.</p>
-              <button type="button" id="join-challenger-btn" class="btn-challenger btn-with-piece">
-                <span id="challenger-pawn-icon" class="btn-piece-logo"></span>
-                <span>Join Simul</span>
-              </button>
+              <p class="role-box-desc">Take Black on your own board, queue premoves while the Pro is busy, and team up with the room to beat the host.</p>
+              <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Simul</button>
             </div>
 
             <div class="role-box pro-box">
-              <div class="role-box-top">
-                <span class="role-box-title">The Pro</span>
-                <span class="role-box-tag">White Pieces • Host</span>
+              <div class="role-box-header">
+                <div id="pro-queen-icon" class="big-role-logo"></div>
+                <div>
+                  <div class="role-box-title">The Pro</div>
+                  <div class="role-box-tag">White Pieces • Host</div>
+                </div>
               </div>
-              <p class="role-box-desc">Command up to 15 boards at once and control the master clocks.</p>
-              <button type="button" id="join-pro-btn" class="btn-pro btn-with-piece">
-                <span id="pro-queen-icon" class="btn-piece-logo"></span>
-                <span>Enter as THE PRO</span>
-              </button>
+              <p class="role-box-desc">Take White on every active board at once, control the master clocks, and defend against the whole room.</p>
+              <button type="button" id="join-pro-btn" class="btn-pro role-action-btn">Enter as THE PRO</button>
             </div>
-          </div>        </div>
+          </div>
+        </div>
       </div>
 
       <div class="lobby-right">
         <div class="lineup-header">
-          <div style="display:flex; align-items:baseline; gap:10px;">
-            <span style="font-size:15px; font-weight:800; color:#f8fafc;">Challenger lineup</span>
-            <span id="lobby-seat-count" style="font-size:12px; font-weight:700; color:#60a5fa;">0 / 15 seats filled</span>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:15px; font-weight:800; color:#f8fafc;">📺 Live Boards</span>
+            <span id="lobby-seat-count" style="font-size:12px; font-weight:700; color:#60a5fa;">0 / 15 Active</span>
           </div>
-          <button type="button" id="copy-invite-btn" class="invite-pill-btn" style="margin-top:0;">🔗 Copy Invite Link</button>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select id="spec-cols-select" class="pro-select" title="Spectator grid size">
+              <option value="2" selected>2 Across</option>
+              <option value="3">3 Across</option>
+              <option value="4">4 Across</option>
+              <option value="5">5 Across</option>
+            </select>
+            <button type="button" id="copy-invite-btn" class="invite-pill-btn" style="margin-top:0;">🔗 Copy Invite Link</button>
+          </div>
         </div>
 
-        <div id="seat-list" class="roster-grid"></div>
+        <div id="lobby-spotlight" class="hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+            <span style="font-size:11px; font-weight:800; color:#60a5fa; letter-spacing:0.8px;">📺 FEATURED BOARD SPOTLIGHT</span>
+            <div style="display:flex; gap:6px;">
+              <button id="spot-flip-btn" class="secondary" style="padding:4px 9px; font-size:11px;">⇅ Flip</button>
+              <button id="spot-close-btn" class="danger" style="padding:4px 9px; font-size:11px;">✕ Close</button>
+            </div>
+          </div>
+          <div class="card-header"><span class="player-label"><span id="spot-top-name"></span><span id="spot-top-mat" class="mat-bar"></span></span><span id="spot-top-clock" class="clock">05:00</span></div>
+          <div class="board-stage">
+            <div id="spot-board" class="chess-grid"></div>
+            <div id="spot-gameover" class="gameover-banner hidden"><div id="spot-gameover-text" class="gameover-pill"></div></div>
+          </div>
+          <div class="card-footer"><span class="player-label"><span id="spot-bot-name"></span><span id="spot-bot-mat" class="mat-bar"></span></span><span id="spot-bot-clock" class="clock">05:00</span></div>
+        </div>
+
+        <div id="lobby-empty-boards" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
+          <div style="font-size:28px; margin-bottom:8px;">♟️</div>
+          <div style="font-size:14px; font-weight:700; color:#94a3b8; margin-bottom:4px;">No active boards yet</div>
+          <div style="font-size:12px;">Click <strong>Join Simul</strong> on the left to claim a board — live games will appear right here!</div>
+        </div>
+
+        <div id="lobby-spectator-wrap" class="hidden" style="margin:0; max-width:none;">
+          <div id="lobby-spectator-grid" class="cols-2"></div>
+        </div>
 
         <div class="lobby-ticker">
           <span class="ticker-tag">LIVE</span>
@@ -914,38 +964,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <div id="lobby-spectator-wrap" class="hidden">
-    <div id="lobby-spotlight" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
-        <span style="font-size:11px; font-weight:800; color:#60a5fa; letter-spacing:0.8px;">📺 FEATURED BOARD SPOTLIGHT</span>
-        <div style="display:flex; gap:6px;">
-          <button id="spot-flip-btn" class="secondary" style="padding:4px 9px; font-size:11px;">⇅ Flip</button>
-          <button id="spot-close-btn" class="danger" style="padding:4px 9px; font-size:11px;">✕ Close</button>
-        </div>
-      </div>
-      <div class="card-header"><span class="player-label"><span id="spot-top-name"></span><span id="spot-top-mat" class="mat-bar"></span></span><span id="spot-top-clock" class="clock">05:00</span></div>
-      <div class="board-stage">
-        <div id="spot-board" class="chess-grid"></div>
-        <div id="spot-gameover" class="gameover-banner hidden"><div id="spot-gameover-text" class="gameover-pill"></div></div>
-      </div>
-      <div class="card-footer"><span class="player-label"><span id="spot-bot-name"></span><span id="spot-bot-mat" class="mat-bar"></span></span><span id="spot-bot-clock" class="clock">05:00</span></div>
-    </div>
-
-    <div class="spec-toolbar">
-      <div>
-        <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.6px;">LIVE SIMUL BOARDS (SPECTATING)</div>
-        <div style="font-size: 11px; color: #64748b;">Click any board below to spotlight & zoom in</div>
-      </div>
-      <select id="spec-cols-select" class="pro-select" title="Spectator grid size">
-        <option value="2">2 Across</option>
-        <option value="3" selected>3 Across</option>
-        <option value="4">4 Across</option>
-        <option value="5">5 Across</option>
-      </select>
-    </div>
-    <div id="lobby-spectator-grid" class="cols-3"></div>
   </div>
 
   <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Match" in the lobby...</div>
@@ -2154,21 +2172,14 @@
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
         const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : (initMins <= 15 ? 'RAPID' : 'CLASSICAL'));
         document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `LOBBY OPEN • ${initMins}:00 ${modeLabel}`;
-        const seatList = document.getElementById('seat-list');
-        seatList.innerHTML = '';
-        for (let i = 0; i < state.maxBoards; i++) {
-          const b = state.boards[i];
-          const numStr = String(i + 1).padStart(2, '0');
-          const row = document.createElement('div');
-          if (b) {
-            row.className = 'seat-row';
-            row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="seat-num">#${numStr}</span><strong>${b.challengerName}</strong></span><span class="status-pill">${b.status}</span>`;
-          } else {
-            row.className = 'seat-row empty-seat';
-            row.innerHTML = `<span><span class="seat-num">#${numStr}</span>Open Seat</span><span style="font-size:11px;">Available</span>`;
-          }
-          seatList.appendChild(row);
-        }
+        document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Active`;
+        const emptyBoardsEl = document.getElementById('lobby-empty-boards');
+        if (emptyBoardsEl) emptyBoardsEl.classList.toggle('hidden', state.boards.length > 0);
+        const activeSpecIds = new Set(state.boards.map(b => String(b.id)));
+        Array.from(lobbySpecGrid.children).forEach(el => {
+          const cid = el.id.replace('ls-card-', '');
+          if (!activeSpecIds.has(cid)) el.remove();
+        });
 
         document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
         const spotEl = document.getElementById('lobby-spotlight');
