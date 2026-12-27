@@ -2109,6 +2109,123 @@
       renderedFens['spot-board'] = null;
       if (latestState) renderState(latestState);
     };
+    let sfWorker = null;
+    let sfReady = false;
+    let sfPendingFen = null;
+    let sfCurrentFen = null;
+    let sfEvalCache = {};
+
+    function parseScoreToEval(cp, mate, sideSign) {
+      if (mate !== null && mate !== undefined) {
+        const m = mate * sideSign;
+        const whiteAdv = m > 0;
+        return { pct: whiteAdv ? 98 : 2, text: `M${Math.abs(m)}`, whiteAdv };
+      }
+      const pawns = (cp * sideSign) / 100.0;
+      const pct = Math.max(4, Math.min(96, Math.round(50 + 50 * (2 / (1 + Math.exp(-0.38 * pawns)) - 1))));
+      const absVal = Math.abs(pawns);
+      const text = absVal < 0.08 ? "0.0" : (absVal >= 10 ? absVal.toFixed(0) : absVal.toFixed(1));
+      return { pct, text, whiteAdv: pawns >= 0 };
+    }
+
+    function publishSpotlightEval(fen, res) {
+      sfEvalCache[fen] = res;
+      if (spotlightBoardId !== null && latestState) {
+        const b = latestState.boards.find(x => x.id === spotlightBoardId);
+        if (b && b.fen === fen) {
+          applyEvalBarUI(res, spotlightOrientation === "white");
+        }
+      }
+    }
+
+    function initStockfishWorker() {
+      if (sfWorker) return sfWorker;
+      try {
+        const asmUrl = "https://cdn." + "jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.asm.js";
+        const blob = new Blob([`importScripts("${asmUrl}");`], { type: "application/javascript" });
+        sfWorker = new Worker(URL.createObjectURL(blob));
+        sfWorker.onmessage = (e) => {
+          const line = String(e.data || "");
+          if (line === "uciok") {
+            sfReady = true;
+            if (sfPendingFen) {
+              const f = sfPendingFen;
+              sfPendingFen = null;
+              runWorkerSearch(f);
+            }
+            return;
+          }
+          if (!line.startsWith("info ") || !line.includes(" score ") || !sfCurrentFen) return;
+          const turnPart = sfCurrentFen.split(" ")[1] || "w";
+          const sideSign = turnPart === "w" ? 1 : -1;
+          const mateMatch = line.match(/ score mate (-?\d+)/);
+          const cpMatch = line.match(/ score cp (-?\d+)/);
+          if (mateMatch) {
+            publishSpotlightEval(sfCurrentFen, parseScoreToEval(0, parseInt(mateMatch[1], 10), sideSign));
+          } else if (cpMatch) {
+            publishSpotlightEval(sfCurrentFen, parseScoreToEval(parseInt(cpMatch[1], 10), null, sideSign));
+          }
+        };
+        sfWorker.postMessage("uci");
+      } catch (err) {
+        sfWorker = null;
+      }
+      return sfWorker;
+    }
+
+    function runWorkerSearch(fen) {
+      const w = initStockfishWorker();
+      if (!w) return;
+      if (!sfReady) {
+        sfPendingFen = fen;
+        return;
+      }
+      sfCurrentFen = fen;
+      w.postMessage("stop");
+      w.postMessage("ucinewgame");
+      w.postMessage(`position fen ${fen}`);
+      w.postMessage("go depth 11");
+    }
+
+    function applyEvalBarUI(ev, isWhiteBottom) {
+      const evalWrap = document.getElementById("spot-eval-wrap");
+      const evalFill = document.getElementById("spot-eval-fill");
+      const evalLbl = document.getElementById("spot-eval-label");
+      if (!evalWrap || !evalFill || !evalLbl) return;
+      evalWrap.classList.toggle("flipped", !isWhiteBottom);
+      evalFill.style.height = `${ev.pct}%`;
+      evalLbl.textContent = ev.text;
+      evalLbl.className = `eval-score-label ${ev.whiteAdv ? "white-adv" : "black-adv"}`;
+    }
+
+    function requestStockfishEval(boardObj, isWhiteBottom) {
+      const st = (boardObj.status || "").toLowerCase();
+      if (boardObj.gameOver) {
+        if (st.includes("draw")) return applyEvalBarUI({ pct: 50, text: "½-½", whiteAdv: true }, isWhiteBottom);
+        if (st.includes("pro wins") || st.includes("white wins")) return applyEvalBarUI({ pct: 100, text: "1-0", whiteAdv: true }, isWhiteBottom);
+        if (st.includes("wins")) return applyEvalBarUI({ pct: 0, text: "0-1", whiteAdv: false }, isWhiteBottom);
+      }
+      const fen = boardObj.fen;
+      if (sfEvalCache[fen]) {
+        applyEvalBarUI(sfEvalCache[fen], isWhiteBottom);
+        return;
+      }
+      applyEvalBarUI(evaluateFenForSpotlight(boardObj), isWhiteBottom);
+
+      const lichessApi = "https://lichess." + "org/api/cloud-eval?fen=" + encodeURIComponent(fen);
+      fetch(lichessApi).then(r => r.ok ? r.json() : null).then(data => {
+        if (data && data.pvs && data.pvs[0]) {
+          const pv = data.pvs[0];
+          const res = parseScoreToEval(pv.cp || 0, pv.mate !== undefined ? pv.mate : null, 1);
+          publishSpotlightEval(fen, res);
+        }
+      }).catch(() => {});
+
+      if (sfCurrentFen !== fen && sfPendingFen !== fen) {
+        runWorkerSearch(fen);
+      }
+    }
+
     function evaluateFenForSpotlight(boardObj) {
       const st = (boardObj.status || '').toLowerCase();
       if (boardObj.gameOver) {
@@ -2390,16 +2507,7 @@
           document.getElementById('spot-gameover').classList.toggle('hidden', !spotBoard.gameOver);
           document.getElementById('spot-gameover-text').textContent = spotBoard.status;
           drawChessboard(document.getElementById('spot-board'), spotBoard, spotlightOrientation, false);
-          const ev = evaluateFenForSpotlight(spotBoard);
-          const evalWrap = document.getElementById('spot-eval-wrap');
-          const evalFill = document.getElementById('spot-eval-fill');
-          const evalLbl = document.getElementById('spot-eval-label');
-          if (evalWrap && evalFill && evalLbl) {
-            evalWrap.classList.toggle('flipped', !isWhiteBottom);
-            evalFill.style.height = `${ev.pct}%`;
-            evalLbl.textContent = ev.text;
-            evalLbl.className = `eval-score-label ${ev.whiteAdv ? 'white-adv' : 'black-adv'}`;
-          }
+          requestStockfishEval(spotBoard, isWhiteBottom);
         }
 
 
