@@ -1266,6 +1266,7 @@
     }
 
     function submitOrQueueMove(boardData, from, to) {
+      boardData = (latestState && latestState.boards.find(x => x.id === boardData.id)) || boardData;
       if (from === to) return;
       const isMyTurn = (role === 'pro' && boardData.turn === 'w') || (role === 'challenger' && boardData.turn === 'b');
       if (isMyTurn && boardData.legalMoves) {
@@ -1366,15 +1367,16 @@
           if (interactive) {
             sqDiv.style.touchAction = isMyPiece ? 'none' : 'pan-y';
             sqDiv.onpointerdown = (e) => {
+              const liveBoard = (latestState && latestState.boards.find(x => x.id === liveBoard.id)) || boardData;
               if (e.pointerType === 'mouse' && e.button === 2) {
                 e.preventDefault();
-                if (premoves[boardData.id] || pendingPromotions[boardData.id]) {
-                  delete premoves[boardData.id]; delete pendingPromotions[boardData.id];
+                if (premoves[liveBoard.id] || pendingPromotions[liveBoard.id]) {
+                  delete premoves[liveBoard.id]; delete pendingPromotions[liveBoard.id];
                   renderedFens[cacheKey] = null;
                   if (latestState) renderState(latestState);
                   return;
                 }
-                rmbDrag = { boardId: boardData.id, fromSq: sqName };
+                rmbDrag = { boardId: liveBoard.id, fromSq: sqName };
                 return;
               }
               if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1388,24 +1390,24 @@
                   const startSq = mobileArrowStart;
                   mobileArrowStart = null;
                   if (startSq !== sqName) {
-                    toggleArrowAnnotation(boardData.id, startSq, sqName, false);
+                    toggleArrowAnnotation(liveBoard.id, startSq, sqName, false);
                   }
                 }
                 return;
               }
 
               // Left-click / normal tap clears drawn arrows & highlights
-              clearAnnotations(boardData.id);
+              clearAnnotations(liveBoard.id);
 
-              if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
+              if (!latestState || !latestState.matchStarted || liveBoard.gameOver || pendingPromotions[liveBoard.id]) return;
 
               e.preventDefault();
               const rect = sqDiv.getBoundingClientRect();
-              handleSquareClick(boardData, sqName, piece);
+              handleSquareClick(liveBoard, sqName, piece);
               if (isMyPiece) {
                 const liveOrigin = container.querySelector(`.sq[data-sq="${sqName}"]`) || sqDiv;
                 activeDrag = {
-                  boardData,
+                  liveBoard,
                   fromSq: sqName,
                   piece,
                   originSqEl: liveOrigin,
@@ -1452,6 +1454,7 @@
     }
 
     function handleSquareClick(boardData, sqName, piece) {
+      boardData = (latestState && latestState.boards.find(x => x.id === boardData.id)) || boardData;
       if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
       const currentSel = selectedSquares[boardData.id];
       const isMyPiece = piece && ((role === 'pro' && piece === piece.toUpperCase()) || (role === 'challenger' && piece === piece.toLowerCase()));
@@ -2153,6 +2156,11 @@
           proGrid.className = `cols-${bestCols}`;
         }
 
+        const activeIds = new Set(state.boards.map(b => String(b.id)));
+        Array.from(proGrid.children).forEach(el => {
+          const cid = el.id.replace('card-', '');
+          if (!activeIds.has(cid)) el.remove();
+        });
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
           document.getElementById(`p-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
