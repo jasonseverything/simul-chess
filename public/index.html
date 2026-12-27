@@ -1324,8 +1324,11 @@
       if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
         chatMessagesEl.innerHTML = '';
       }
+      const msgTs = msg.ts || Date.now();
+      if (Date.now() - msgTs >= 5 * 60 * 1000) return;
       const item = document.createElement('div');
       item.className = 'chat-msg';
+      item.dataset.ts = msgTs;
       const meta = document.createElement('div');
       meta.className = 'chat-msg-meta';
       const nameSpan = document.createElement('span');
@@ -1351,6 +1354,20 @@
         chatUnreadEl.classList.remove('hidden');
       }
     }
+
+    setInterval(() => {
+      const cutoff = Date.now() - 5 * 60 * 1000;
+      let removed = false;
+      chatMessagesEl.querySelectorAll('.chat-msg[data-ts]').forEach(el => {
+        if (parseInt(el.dataset.ts, 10) <= cutoff) {
+          el.remove();
+          removed = true;
+        }
+      });
+      if (removed && chatMessagesEl.children.length === 0) {
+        chatMessagesEl.innerHTML = '<div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Multiboard Chess chat!</div>';
+      }
+    }, 10000);
 
     socket.on('chatHistory', (history) => {
       if (!Array.isArray(history) || history.length === 0) {

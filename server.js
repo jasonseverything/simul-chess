@@ -99,9 +99,17 @@ setInterval(() => {
   if (updated) io.emit('stateUpdate', getPublicState());
 }, 1000);
 
+const CHAT_TTL_MS = 5 * 60 * 1000;
+function pruneChatHistory() {
+  const cutoff = Date.now() - CHAT_TTL_MS;
+  chatHistory = chatHistory.filter(m => (m.ts || 0) > cutoff);
+}
+setInterval(pruneChatHistory, 15000);
+
 io.on('connection', (socket) => {
   connectedClients.add(socket.id);
   socket.emit('stateUpdate', getPublicState());
+  pruneChatHistory();
   socket.emit('chatHistory', chatHistory);
 
   socket.on('joinPro', (data) => {
@@ -209,6 +217,7 @@ io.on('connection', (socket) => {
       text: cleanText,
       ts: Date.now()
     };
+    pruneChatHistory();
     chatHistory.push(msgObj);
     if (chatHistory.length > 100) chatHistory.shift();
     io.emit('chatBroadcast', msgObj);
