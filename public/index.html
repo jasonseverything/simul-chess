@@ -562,6 +562,25 @@
       width: 7px; height: 7px; border-radius: 50%; background: #10b981;
       box-shadow: 0 0 8px #10b981; animation: pulseDot 1.5s infinite;
     }
+    .invite-pill-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+      font-size: 12px; font-weight: 800;
+      padding: 6px 13px; border-radius: 999px;
+      margin-top: 12px; cursor: pointer;
+    }
+    .invite-pill-btn:hover {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .invite-pill-btn.copied {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #34d399;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -696,6 +715,7 @@
       <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">LOBBY OPEN • 5:00</span></div>
       <h1 class="arena-title">MULTIBOARD CHESS</h1>
       <p class="arena-sub">One Pro plays White on every board simultaneously against up to 15 people.</p>
+      <button type="button" id="copy-invite-btn" class="invite-pill-btn">🔗 Copy Invite Link</button>
     </div>
 
     <div class="name-stage">
@@ -1931,6 +1951,27 @@
         });
       }
     }
+
+    const copyInviteBtn = document.getElementById('copy-invite-btn');
+    copyInviteBtn.onclick = async () => {
+      const url = window.location.origin;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch (e) {
+        const tmp = document.createElement('input');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+      }
+      copyInviteBtn.textContent = '✓ Link Copied!';
+      copyInviteBtn.classList.add('copied');
+      setTimeout(() => {
+        copyInviteBtn.textContent = '🔗 Copy Invite Link';
+        copyInviteBtn.classList.remove('copied');
+      }, 2000);
+    };
 
     socket.on('stateUpdate', renderState);
   </script>
