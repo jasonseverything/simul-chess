@@ -17,6 +17,7 @@ let proSocketId = null;
 let proName = 'THE PRO';
 let chatHistory = [];
 const connectedClients = new Set();
+const voicePeers = new Set();
 
 function createBoard(id, name, socketId) {
   return {
@@ -223,6 +224,24 @@ io.on('connection', (socket) => {
     io.emit('chatBroadcast', msgObj);
   });
 
+  socket.on('voiceJoin', () => {
+    voicePeers.add(socket.id);
+    socket.emit('voiceExistingPeers', Array.from(voicePeers).filter(id => id !== socket.id));
+    socket.broadcast.emit('voicePeerJoined', socket.id);
+  });
+
+  socket.on('voiceLeave', () => {
+    if (voicePeers.delete(socket.id)) {
+      socket.broadcast.emit('voicePeerLeft', socket.id);
+    }
+  });
+
+  socket.on('voiceSignal', ({ to, signal }) => {
+    if (to && signal) {
+      io.to(to).emit('voiceSignal', { from: socket.id, signal });
+    }
+  });
+
   socket.on('resetAll', () => {
     if (socket.id !== proSocketId) return;
     matchStarted = false;
@@ -235,6 +254,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     connectedClients.delete(socket.id);
+    if (voicePeers.delete(socket.id)) { socket.broadcast.emit('voicePeerLeft', socket.id); }
     if (socket.id === proSocketId) { proSocketId = null; io.emit('stateUpdate', getPublicState()); }
     if (connectedClients.size === 0) {
       chatHistory = [];
