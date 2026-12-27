@@ -585,7 +585,7 @@
     const socket = io();
     let playedSignatures = new Set();
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null;
-    let selectedSquares = {}, premoves = {}, renderedFens = {}, activeDrag = null, skipGlideBoardId = null;
+    let selectedSquares = {}, premoves = {}, renderedFens = {}, activeDrag = null, skipGlideMove = {};
     let pendingPromotions = {};
 
     function cleanupActiveDrag() {
@@ -637,7 +637,7 @@
       if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardData.id) {
         const toSq = targetSq.dataset.sq;
         if (toSq && toSq !== drag.fromSq) {
-          skipGlideBoardId = drag.boardData.id;
+          skipGlideMove[drag.boardData.id] = `${drag.fromSq}-${toSq}`;
           submitOrQueueMove(drag.boardData, drag.fromSq, toSq);
           return;
         }
@@ -907,8 +907,9 @@
         });
       });
 
-      if (skipGlideBoardId === boardData.id) {
-        skipGlideBoardId = null;
+      const moveSig = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
+      if (prevFen && prevFen !== boardData.fen && moveSig && skipGlideMove[boardData.id] === moveSig) {
+        delete skipGlideMove[boardData.id];
       } else if (prevFen && prevFen !== boardData.fen && boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
         const fromIdx = ranks.indexOf(parseInt(boardData.lastMove.from[1], 10)) * 8 + files.indexOf(boardData.lastMove.from[0]);
         const toIdx = ranks.indexOf(parseInt(boardData.lastMove.to[1], 10)) * 8 + files.indexOf(boardData.lastMove.to[0]);
