@@ -1353,7 +1353,10 @@
     }
 
     socket.on('chatHistory', (history) => {
-      if (!Array.isArray(history) || history.length === 0) return;
+      if (!Array.isArray(history) || history.length === 0) {
+        chatMessagesEl.innerHTML = '<div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Multiboard Chess chat!</div>';
+        return;
+      }
       chatMessagesEl.innerHTML = '';
       history.forEach(m => appendChatMsg(m, false));
     });

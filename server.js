@@ -16,6 +16,7 @@ let boards = [];
 let proSocketId = null;
 let proName = 'THE PRO';
 let chatHistory = [];
+const connectedClients = new Set();
 
 function createBoard(id, name, socketId) {
   return {
@@ -99,6 +100,7 @@ setInterval(() => {
 }, 1000);
 
 io.on('connection', (socket) => {
+  connectedClients.add(socket.id);
   socket.emit('stateUpdate', getPublicState());
   socket.emit('chatHistory', chatHistory);
 
@@ -205,7 +207,7 @@ io.on('connection', (socket) => {
       sender: cleanSender,
       roleTag: validTag,
       text: cleanText,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      ts: Date.now()
     };
     chatHistory.push(msgObj);
     if (chatHistory.length > 100) chatHistory.shift();
@@ -223,8 +225,9 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    connectedClients.delete(socket.id);
     if (socket.id === proSocketId) { proSocketId = null; io.emit('stateUpdate', getPublicState()); }
-    if (io.engine.clientsCount === 0) {
+    if (connectedClients.size === 0) {
       chatHistory = [];
     }
   });
