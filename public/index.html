@@ -98,10 +98,29 @@
       100% { transform: translate(35px, -30px) scale(1.12); }
     }
     .floating-piece {
-      position: absolute; bottom: -60px; color: rgba(255, 255, 255, 0.06);
-      font-size: 44px; user-select: none;
+      position: absolute; bottom: -80px;
+      width: 52px; height: 52px;
+      opacity: 0.11; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+      user-select: none; pointer-events: none;
       animation: risePiece linear infinite;
     }
+    .floating-piece svg { width: 100%; height: 100%; }
+    .toolbar-group {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid #334155;
+      padding: 4px; border-radius: 11px;
+    }
+    .toolbar-group .pro-select,
+    .toolbar-group button {
+      padding: 7px 11px !important; font-size: 13px; border-radius: 8px;
+    }
+    .toolbar-label {
+      font-size: 10px; font-weight: 800; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 0 4px 0 6px;
+    }
+    @media (max-width: 640px) { .toolbar-label { display: none; } }
     @keyframes risePiece {
       0% { transform: translateY(0) rotate(0deg); opacity: 0; }
       15% { opacity: 1; }
@@ -374,55 +393,62 @@
     <div class="bg-orb orb-1"></div>
     <div class="bg-orb orb-2"></div>
     <div class="bg-orb orb-3"></div>
-    <div class="floating-piece" style="left:8%; animation-duration:16s; animation-delay:0s;">♞</div>
-    <div class="floating-piece" style="left:22%; animation-duration:21s; animation-delay:-4s; font-size:52px;">♛</div>
-    <div class="floating-piece" style="left:40%; animation-duration:18s; animation-delay:-9s; font-size:38px;">♝</div>
-    <div class="floating-piece" style="left:65%; animation-duration:23s; animation-delay:-2s; font-size:50px;">♜</div>
-    <div class="floating-piece" style="left:82%; animation-duration:17s; animation-delay:-7s;">♚</div>
-    <div class="floating-piece" style="left:92%; animation-duration:20s; animation-delay:-12s; font-size:36px;">♟</div>
+        <div id="floating-pieces-layer"></div>
   </div>
   <header>
     <div class="brand">
       <span>♟️ SIMUL CHESS</span>
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <select id="theme-select" class="pro-select" title="Board Color Theme">
-        <option value="green">🎨 Green</option>
-        <option value="blue">🎨 Blue</option>
-        <option value="wood">🎨 Wood</option>
-      </select>
-      <button id="mute-btn" class="secondary" style="padding:9px 12px;" title="Toggle Sound">🔊</button>
-      <div id="pro-controls" class="hidden" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <div class="time-dropdown-wrap" id="time-dropdown-wrap">
-          <button type="button" id="time-toggle-btn" class="secondary" style="padding:9px 12px;" title="Set Starting Clock">⏱️ 5m ▾</button>
-          <div id="time-popover" class="time-control-box hidden">
-            <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.6px;">Starting Clock Time</div>
-            <div class="preset-row">
-              <button type="button" class="preset-btn" data-mins="1">1m</button>
-              <button type="button" class="preset-btn" data-mins="3">3m</button>
-              <button type="button" class="preset-btn active-preset" data-mins="5">5m</button>
-              <button type="button" class="preset-btn" data-mins="10">10m</button>
-              <button type="button" class="preset-btn" data-mins="15">15m</button>
-            </div>
-            <div class="slider-row">
-              <input type="range" id="time-slider" min="1" max="30" value="5" />
-              <span id="time-slider-val">5m</span>
+
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="toolbar-group" title="Board Theme & Audio">
+        <span class="toolbar-label">View</span>
+        <select id="theme-select" class="pro-select" title="Board Color Theme">
+          <option value="green">🎨 Green</option>
+          <option value="blue">🎨 Blue</option>
+          <option value="wood">🎨 Wood</option>
+        </select>
+        <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
+      </div>
+
+      <div id="pro-controls" class="hidden" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="toolbar-group" title="Clock & Grid Layout">
+          <span class="toolbar-label">Setup</span>
+          <div class="time-dropdown-wrap" id="time-dropdown-wrap">
+            <button type="button" id="time-toggle-btn" class="secondary" title="Set Starting Clock">⏱️ 5m ▾</button>
+            <div id="time-popover" class="time-control-box hidden">
+              <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.6px;">Starting Clock Time</div>
+              <div class="preset-row">
+                <button type="button" class="preset-btn" data-mins="1">1m</button>
+                <button type="button" class="preset-btn" data-mins="3">3m</button>
+                <button type="button" class="preset-btn active-preset" data-mins="5">5m</button>
+                <button type="button" class="preset-btn" data-mins="10">10m</button>
+                <button type="button" class="preset-btn" data-mins="15">15m</button>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="time-slider" min="1" max="30" value="5" />
+                <span id="time-slider-val">5m</span>
+              </div>
             </div>
           </div>
+
+          <select id="pro-cols-select" class="pro-select" title="Boards per row">
+            <option value="1">⊞ 1 Across</option>
+            <option value="2">⊞ 2 Across</option>
+            <option value="3">⊞ 3 Across</option>
+            <option value="4">⊞ 4 Across</option>
+            <option value="5" selected>⊞ 5 Across</option>
+            <option value="6">⊞ 6 Across</option>
+            <option value="7">⊞ 7 Across</option>
+            <option value="8">⊞ 8 Across</option>
+          </select>
         </div>
-        <select id="pro-cols-select" class="pro-select" title="Boards per row">
-          <option value="1">1 Across</option>
-          <option value="2">2 Across</option>
-          <option value="3">3 Across</option>
-          <option value="4">4 Across</option>
-          <option value="5" selected>5 Across</option>
-          <option value="6">6 Across</option>
-          <option value="7">7 Across</option>
-          <option value="8">8 Across</option>
-        </select>
-        <button id="start-btn" class="success">▶ Start Clocks</button>
-        <button id="reset-btn" class="danger">Reset</button>
+
+        <div class="toolbar-group" title="Match Controls">
+          <button id="start-btn" class="success">▶ Start Clocks</button>
+          <button id="reset-btn" class="danger">Reset</button>
+        </div>
       </div>
     </div>
   </header>
@@ -548,6 +574,37 @@
       'q': `<svg viewBox="0 0 45 45"><g fill="#181818" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></svg>`,
       'k': `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#181818" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#181818"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`
     };
+
+    const fpLayer = document.getElementById('floating-pieces-layer');
+    if (fpLayer) {
+      const floatConfigs = [
+        { p: 'N', left: 4, dur: 17, delay: -2, size: 54 },
+        { p: 'q', left: 11, dur: 22, delay: -9, size: 62 },
+        { p: 'B', left: 18, dur: 19, delay: -5, size: 46 },
+        { p: 'r', left: 26, dur: 24, delay: -14, size: 56 },
+        { p: 'K', left: 34, dur: 20, delay: -1, size: 64 },
+        { p: 'n', left: 42, dur: 16, delay: -11, size: 50 },
+        { p: 'P', left: 50, dur: 18, delay: -7, size: 40 },
+        { p: 'Q', left: 58, dur: 23, delay: -3, size: 60 },
+        { p: 'b', left: 66, dur: 19, delay: -15, size: 48 },
+        { p: 'R', left: 73, dur: 21, delay: -6, size: 54 },
+        { p: 'k', left: 80, dur: 25, delay: -12, size: 64 },
+        { p: 'p', left: 87, dur: 17, delay: -4, size: 42 },
+        { p: 'N', left: 93, dur: 20, delay: -10, size: 52 },
+        { p: 'q', left: 15, dur: 26, delay: -18, size: 58 }
+      ];
+      floatConfigs.forEach(cfg => {
+        const el = document.createElement('div');
+        el.className = 'floating-piece';
+        el.style.left = `${cfg.left}%`;
+        el.style.width = `${cfg.size}px`;
+        el.style.height = `${cfg.size}px`;
+        el.style.animationDuration = `${cfg.dur}s`;
+        el.style.animationDelay = `${cfg.delay}s`;
+        el.innerHTML = SVG_PIECES[cfg.p];
+        fpLayer.appendChild(el);
+      });
+    }
 
     let isMuted = false;
     let audioCtx = null;
