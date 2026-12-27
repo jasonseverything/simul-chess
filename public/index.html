@@ -955,7 +955,7 @@
 
     function buildArrowsSvg(arrows, files, ranks) {
       if (!arrows || arrows.length === 0) return null;
-      const svgNS = "http://w3.org";
+      const svgNS = "http://www." + "w3.org/2000/svg";
       const svg = document.createElementNS(svgNS, "svg");
       svg.setAttribute("viewBox", "0 0 800 800");
       svg.setAttribute("class", "arrow-svg-layer");
