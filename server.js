@@ -251,9 +251,9 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('leaveChallenger', ({ boardId }) => {
+  socket.on('leaveChallenger', ({ boardId } = {}) => {
     if (matchStarted) return;
-    const idx = boards.findIndex(b => b.id === boardId && b.challengerSocketId === socket.id);
+    const idx = boards.findIndex(b => b.id === boardId && (b.challengerSocketId === socket.id || b.challengerId === socket.id));
     if (idx === -1) return;
     boards.splice(idx, 1);
     io.emit('rebuildBoards');

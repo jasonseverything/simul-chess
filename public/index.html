@@ -1715,7 +1715,7 @@
       const ann = interactive ? getAnnotations(boardData.id) : { arrows: [], highlights: [] };
       const annKey = `${ann.arrows.join(',')};${ann.highlights.join(',')};${mobileArrowStart || ''}`;
       const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}|${annKey}`;
-      if (renderedFens[cacheKey] === stateKey) return;
+      if (renderedFens[cacheKey] === stateKey && container && container.children.length >= 64) return;
       const prevFen = lastAnimatedFen[cacheKey] || null;
       lastAnimatedFen[cacheKey] = boardData.fen;
       renderedFens[cacheKey] = stateKey;
@@ -2548,6 +2548,7 @@
       document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
       document.getElementById('pro-controls').classList.remove('hidden');
+      const pw = document.getElementById('pro-header-leave-wrap'); if (pw && (!latestState || !latestState.matchStarted)) pw.classList.remove('hidden');
       if (latestState) renderState(latestState);
     });
 
@@ -2564,6 +2565,7 @@
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
+      const cw = document.getElementById('challenger-header-controls'); if (cw && (!latestState || !latestState.matchStarted)) cw.classList.remove('hidden');
       document.getElementById('c-draw-btn').onclick = () => triggerDraw(boardId);
       document.getElementById('c-resign-btn').onclick = () => triggerResign(boardId);
       if (latestState) renderState(latestState);
