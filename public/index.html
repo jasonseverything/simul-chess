@@ -803,6 +803,36 @@
         flex: 1;
         min-height: 0;
       }
+      .lobby-left {
+        height: 100%;
+        min-height: 0;
+        justify-content: space-between;
+      }
+      .side-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .side-stack {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 0;
+      }
+      .role-box {
+        flex: 1;
+        justify-content: space-between;
+        padding: 22px;
+      }
+      .big-role-logo {
+        width: 68px;
+        height: 68px;
+      }
+      .role-box-title {
+        font-size: 21px;
+      }
       .lobby-right {
         min-height: 0;
         overflow-y: auto;
@@ -1025,7 +1055,7 @@
           <input type="text" id="player-name" placeholder="Type your name..." maxlength="15" />
         </div>
 
-        <div>
+        <div class="side-section">
           <span class="field-label">Choose your side</span>
           <div class="side-stack">
             <div class="role-box challenger-box">
