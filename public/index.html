@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Multiboard Chess</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><clipPath id='c'><rect width='64' height='64' rx='14'/></clipPath><g clip-path='url(%23c)'><rect x='0' y='0' width='32' height='32' fill='%23eeeed2'/><rect x='32' y='0' width='32' height='32' fill='%23769656'/><rect x='0' y='32' width='32' height='32' fill='%23769656'/><rect x='32' y='32' width='32' height='32' fill='%23eeeed2'/></g></svg>" />
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><clipPath id='c'><rect width='64' height='64' rx='14'/></clipPath><g clip-path='url(%23c)'><rect x='0' y='0' width='32' height='32' fill='%23eeeed2'/><rect x='32' y='0' width='32' height='32' fill='%23769656'/><rect x='0' y='32' width='32' height='32' fill='%23769656'/><rect x='32' y='32' width='32' height='32' fill='%23eeeed2'/></g></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><clipPath id='c'><rect width='64' height='64' rx='14'/></clipPath><g clip-path='url(%23c)'><rect x='0' y='0' width='32' height='32' fill='%23eeeed2'/><rect x='32' y='0' width='32' height='32' fill='%23769656'/><rect x='0' y='32' width='32' height='32' fill='%23769656'/><rect x='32' y='32' width='32' height='32' fill='%23eeeed2'/></g></svg>" />
   <style>
     :root {
@@ -1950,6 +1950,20 @@
         wHtml: `${wCaptured}${wScore > bScore ? `<span class="mat-adv">+${wScore - bScore}</span>` : ''}`,
         bHtml: `${bCaptured}${bScore > wScore ? `<span class="mat-adv">+${bScore - wScore}</span>` : ''}`
       };
+    }
+
+    function updateFaviconForTheme(theme) {
+      const link = document.getElementById('app-favicon');
+      if (!link) return;
+      const palettes = {
+        green: { light: '%23eeeed2', dark: '%23769656' },
+        blue:  { light: '%23dee3e6', dark: '%238ca2ad' },
+        wood:  { light: '%23f0d9b5', dark: '%23b58863' }
+      };
+      const pal = palettes[theme] || palettes.green;
+      const ns = "http://www." + "w3.org/2000/svg";
+      const svg = `<svg xmlns='${ns}' viewBox='0 0 64 64'><clipPath id='c'><rect width='64' height='64' rx='14'/></clipPath><g clip-path='url(%23c)'><rect x='0' y='0' width='32' height='32' fill='${pal.light}'/><rect x='32' y='0' width='32' height='32' fill='${pal.dark}'/><rect x='0' y='32' width='32' height='32' fill='${pal.dark}'/><rect x='32' y='32' width='32' height='32' fill='${pal.light}'/></g></svg>`;
+      link.href = `data:image/svg+xml,${svg}`;
     }
 
     document.getElementById('theme-select').onchange = (e) => {
