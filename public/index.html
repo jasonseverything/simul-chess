@@ -984,6 +984,23 @@
       #lobby-empty-boards { padding: 22px 12px !important; }
       .lobby-ticker { padding: 8px 10px !important; font-size: 11px !important; }
     }
+
+    @media (max-width: 640px) {
+      header > div:last-child > .toolbar-group:first-child {
+        align-items: stretch !important;
+      }
+      header > div:last-child > .toolbar-group:first-child > select,
+      header > div:last-child > .toolbar-group:first-child > button {
+        min-height: 42px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      #challenger-header-controls {
+        width: auto !important;
+        align-self: flex-start !important;
+      }
+    }
   </style>
 </head>
 <body>
