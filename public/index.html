@@ -936,7 +936,6 @@
       }
     }
     if (mobileArrowBtn) {
-      updateMobileArrowBtnUI();
       mobileArrowBtn.onclick = () => {
         mobileArrowMode = !mobileArrowMode;
         mobileArrowStart = null;
@@ -1180,6 +1179,7 @@
       });
     }
 
+    if (typeof updateMobileArrowBtnUI === "function") updateMobileArrowBtnUI();
     let isMuted = false;
     let audioCtx = null;
     const SND_HOST = "https://lichess1.org";
