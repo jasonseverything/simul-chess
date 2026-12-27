@@ -193,6 +193,20 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
+  socket.on('chatMessage', ({ text, sender, roleTag }) => {
+    const cleanText = String(text || '').trim().slice(0, 180);
+    if (!cleanText) return;
+    const cleanSender = String(sender || 'Spectator').trim().slice(0, 18) || 'Spectator';
+    const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
+    io.emit('chatBroadcast', {
+      id: Date.now() + Math.random(),
+      sender: cleanSender,
+      roleTag: validTag,
+      text: cleanText,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+  });
+
   socket.on('resetAll', () => {
     if (socket.id !== proSocketId) return;
     matchStarted = false;
