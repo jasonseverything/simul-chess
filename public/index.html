@@ -2006,6 +2006,332 @@
       updateFaviconForTheme(val);
     };
 
+    // --- Room Chat Handlers ---
+    let chatOpen = false, unreadChatCount = 0;
+    const chatDrawer = document.getElementById('chat-drawer');
+    const chatUnreadEl = document.getElementById('chat-unread');
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const lobbyToastStack = document.getElementById('lobby-toast-stack');
+
+    function setChatOpen(open) {
+      chatOpen = open;
+      if (chatDrawer) chatDrawer.classList.toggle('hidden', !open);
+      if (open) {
+        if (lobbyToastStack) lobbyToastStack.innerHTML = '';
+        unreadChatCount = 0;
+        if (chatUnreadEl) chatUnreadEl.classList.add('hidden');
+        if (chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+        setTimeout(() => {
+          const inp = document.getElementById('chat-input');
+          if (inp) inp.focus();
+        }, 50);
+      }
+    }
+
+    const chatToggleBtn = document.getElementById('chat-toggle-btn');
+    if (chatToggleBtn) chatToggleBtn.onclick = () => setChatOpen(!chatOpen);
+    const chatCloseBtn = document.getElementById('chat-close-btn');
+    if (chatCloseBtn) chatCloseBtn.onclick = () => setChatOpen(false);
+
+    const chatInputEl = document.getElementById('chat-input');
+    const chatCharCountEl = document.getElementById('chat-char-count');
+    if (chatInputEl && chatCharCountEl) {
+      chatInputEl.oninput = () => {
+        const len = chatInputEl.value.length;
+        chatCharCountEl.textContent = `${len}/140`;
+        chatCharCountEl.style.color = len >= 130 ? '#f59e0b' : '#64748b';
+      };
+    }
+
+    const chatFormEl = document.getElementById('chat-form');
+    if (chatFormEl) {
+      chatFormEl.onsubmit = (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const text = input ? input.value.trim() : '';
+        if (!text) return;
+        let sender = '';
+        let roleTag = 'spectator';
+        if (role === 'pro') {
+          sender = (latestState && latestState.proName) || document.getElementById('player-name').value.trim();
+          roleTag = 'pro';
+        } else if (role === 'challenger' && latestState) {
+          const me = latestState.boards.find(b => b.id === myBoardId);
+          sender = me ? me.challengerName : document.getElementById('player-name').value.trim();
+          roleTag = 'challenger';
+        } else {
+          sender = document.getElementById('player-name').value.trim();
+        }
+        if (!sender) {
+          setChatOpen(false);
+          if (typeof requirePlayerName === 'function') requirePlayerName();
+          return;
+        }
+        socket.emit('chatMessage', { text, sender, roleTag });
+        input.value = '';
+        if (chatCharCountEl) {
+          chatCharCountEl.textContent = '0/140';
+          chatCharCountEl.style.color = '#64748b';
+        }
+      };
+    }
+
+    function appendChatMsg(msg, countUnread = true) {
+      if (!chatMessagesEl) return;
+      const msgTs = msg.ts || Date.now();
+      if (Date.now() - msgTs >= 5 * 60 * 1000) return;
+      if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
+        chatMessagesEl.innerHTML = '';
+      }
+      const item = document.createElement('div');
+      item.className = 'chat-msg';
+      item.dataset.ts = msgTs;
+      const meta = document.createElement('div');
+      meta.className = 'chat-msg-meta';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = `chat-name-${msg.roleTag}`;
+      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'chat-time';
+      timeSpan.textContent = new Date(msgTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      meta.appendChild(nameSpan);
+      meta.appendChild(timeSpan);
+
+      const bodyDiv = document.createElement('div');
+      bodyDiv.textContent = msg.text;
+      item.appendChild(meta);
+      item.appendChild(bodyDiv);
+      chatMessagesEl.appendChild(item);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+      if (countUnread && !chatOpen && chatUnreadEl) {
+        unreadChatCount++;
+        chatUnreadEl.textContent = unreadChatCount > 9 ? '9+' : unreadChatCount;
+        chatUnreadEl.classList.remove('hidden');
+      }
+    }
+
+    function showLobbyToast(msg) {
+      if (role !== null || chatOpen || !lobbyToastStack) return;
+      while (lobbyToastStack.children.length >= 3) {
+        lobbyToastStack.firstElementChild.remove();
+      }
+      const toast = document.createElement('div');
+      toast.className = 'lobby-toast';
+      const badge = document.createElement('span');
+      badge.className = `chat-name-${msg.roleTag}`;
+      badge.style.fontWeight = '800';
+      badge.style.flexShrink = '0';
+      badge.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}:` : `${msg.sender}:`;
+      const txt = document.createElement('span');
+      txt.style.overflow = 'hidden';
+      txt.style.textOverflow = 'ellipsis';
+      txt.style.whiteSpace = 'nowrap';
+      txt.textContent = msg.text;
+      toast.appendChild(badge);
+      toast.appendChild(txt);
+      toast.onclick = () => {
+        lobbyToastStack.innerHTML = '';
+        setChatOpen(true);
+      };
+      lobbyToastStack.appendChild(toast);
+      setTimeout(() => {
+        if (!toast.parentNode) return;
+        toast.classList.add('fade-out');
+        setTimeout(() => toast.remove(), 260);
+      }, 4200);
+    }
+
+    socket.on('chatHistory', (history) => {
+      if (!chatMessagesEl) return;
+      if (!Array.isArray(history) || history.length === 0) {
+        chatMessagesEl.innerHTML = '<div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Multiboard Chess chat!</div>';
+        return;
+      }
+      chatMessagesEl.innerHTML = '';
+      history.forEach(m => appendChatMsg(m, false));
+    });
+
+    socket.on('chatBroadcast', (msg) => {
+      appendChatMsg(msg, true);
+      showLobbyToast(msg);
+    });
+
+    // --- WebRTC Peer-to-Peer Voice Chat ---
+    let localStream = null, micMuted = false, inVoice = false;
+    const peerConnections = {};
+    const peerAudioEls = {};
+    const rtcConfig = { iceServers: [{ urls: 'stun:google.com' }, { urls: 'stun:google.com' }] };
+
+    function cleanupPeer(peerId) {
+      if (peerConnections[peerId]) {
+        try { peerConnections[peerId].close(); } catch (e) {}
+        delete peerConnections[peerId];
+      }
+      if (peerAudioEls[peerId]) {
+        peerAudioEls[peerId].remove();
+        delete peerAudioEls[peerId];
+      }
+    }
+
+    function createPeerConnection(peerId, initiator) {
+      cleanupPeer(peerId);
+      const pc = new RTCPeerConnection(rtcConfig);
+      peerConnections[peerId] = pc;
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          socket.emit('voiceSignal', { to: peerId, signal: { candidate: e.candidate } });
+        }
+      };
+      pc.ontrack = (e) => {
+        let audio = peerAudioEls[peerId];
+        if (!audio) {
+          audio = document.createElement('audio');
+          audio.autoplay = true;
+          audio.playsInline = true;
+          document.body.appendChild(audio);
+          peerAudioEls[peerId] = audio;
+        }
+        audio.srcObject = e.streams[0];
+        audio.play().catch(() => {});
+      };
+      if (initiator) {
+        pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+          socket.emit('voiceSignal', { to: peerId, signal: { sdp: pc.localDescription } });
+        }).catch(() => {});
+      }
+      return pc;
+    }
+
+    async function joinVoiceChat() {
+      if (inVoice) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        inVoice = true;
+        micMuted = false;
+        document.getElementById('voice-join-btn').classList.add('hidden');
+        document.getElementById('voice-active-controls').classList.remove('hidden');
+        const micBtn = document.getElementById('voice-mic-btn');
+        micBtn.className = 'success';
+        micBtn.innerHTML = '<span class="voice-live-dot"></span> Mic On';
+        socket.emit('voiceJoin');
+      } catch (err) {
+        alert('Microphone access was blocked or unavailable. Please allow mic permissions in your browser.');
+      }
+    }
+
+    function leaveVoiceChat() {
+      if (!inVoice) return;
+      inVoice = false;
+      socket.emit('voiceLeave');
+      Object.keys(peerConnections).forEach(cleanupPeer);
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      document.getElementById('voice-active-controls').classList.add('hidden');
+      document.getElementById('voice-join-btn').classList.remove('hidden');
+    }
+
+    const voiceJoinBtn = document.getElementById('voice-join-btn');
+    if (voiceJoinBtn) voiceJoinBtn.onclick = joinVoiceChat;
+    const voiceLeaveBtn = document.getElementById('voice-leave-btn');
+    if (voiceLeaveBtn) voiceLeaveBtn.onclick = leaveVoiceChat;
+    const voiceMicBtn = document.getElementById('voice-mic-btn');
+    if (voiceMicBtn) {
+      voiceMicBtn.onclick = () => {
+        if (!localStream) return;
+        micMuted = !micMuted;
+        localStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
+        voiceMicBtn.className = micMuted ? 'secondary' : 'success';
+        voiceMicBtn.innerHTML = micMuted ? '🔇 Muted' : '<span class="voice-live-dot"></span> Mic On';
+      };
+    }
+
+    socket.on('voiceExistingPeers', (peers) => {
+      if (inVoice) peers.forEach(peerId => createPeerConnection(peerId, true));
+    });
+    socket.on('voicePeerJoined', (peerId) => {
+      if (inVoice) createPeerConnection(peerId, false);
+    });
+    socket.on('voicePeerLeft', (peerId) => cleanupPeer(peerId));
+    socket.on('voiceSignal', async ({ from, signal }) => {
+      if (!inVoice) return;
+      let pc = peerConnections[from] || createPeerConnection(from, false);
+      try {
+        if (signal.sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+          if (signal.sdp.type === 'offer') {
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            socket.emit('voiceSignal', { to: from, signal: { sdp: pc.localDescription } });
+          }
+        } else if (signal.candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+        }
+      } catch (e) {}
+    });
+
+    // --- Sound Mute, Leave Seat, & Invite Link Handlers ---
+    const muteBtnEl = document.getElementById('mute-btn');
+    if (muteBtnEl) {
+      muteBtnEl.onclick = () => {
+        isMuted = !isMuted;
+        muteBtnEl.textContent = isMuted ? '🔇' : '🔊';
+        muteBtnEl.classList.toggle('danger', isMuted);
+      };
+    }
+
+    function returnSelfToLobby() {
+      role = null;
+      myBoardId = null;
+      challengerFocused = false;
+      renderedFens = {};
+      lastAnimatedFen = {};
+      premoves = {};
+      selectedSquares = {};
+      pendingPromotions = {};
+      proGrid.innerHTML = '';
+      specGrid.innerHTML = '';
+      lobbySpecGrid.innerHTML = '';
+      document.getElementById('pro-grid').classList.add('hidden');
+      document.getElementById('pro-controls').classList.add('hidden');
+      document.getElementById('empty-pro-msg').classList.add('hidden');
+      document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-header-controls').classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
+      document.getElementById('challenger-main').classList.remove('focused-mode');
+      const fBtn = document.getElementById('c-focus-btn');
+      if (fBtn) fBtn.textContent = '⤢ Focus';
+      document.getElementById('lobby').classList.remove('hidden');
+      document.body.classList.remove('in-game');
+      const bg = document.getElementById('lobby-bg');
+      if (bg) bg.classList.remove('hidden');
+      if (latestState) renderState(latestState);
+    }
+
+    const proLeaveBtn = document.getElementById('pro-leave-btn');
+    if (proLeaveBtn) {
+      proLeaveBtn.onclick = () => {
+        socket.emit('leavePro');
+        returnSelfToLobby();
+      };
+    }
+
+    const cLeaveBtn = document.getElementById('c-leave-btn');
+    if (cLeaveBtn) {
+      cLeaveBtn.onclick = () => {
+        if (myBoardId !== null) socket.emit('leaveChallenger', { boardId: myBoardId });
+        returnSelfToLobby();
+      };
+    }
+
     document.getElementById('spot-flip-btn').onclick = () => {
       spotlightOrientation = spotlightOrientation === 'white' ? 'black' : 'white';
       renderedFens['spot-board'] = null;
