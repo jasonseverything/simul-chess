@@ -1953,22 +1953,28 @@
     }
 
     function updateFaviconForTheme(theme) {
-      const link = document.getElementById('app-favicon');
-      if (!link) return;
+      const oldLink = document.getElementById('app-favicon');
+      if (oldLink) oldLink.remove();
       const palettes = {
-        green: { light: '%23eeeed2', dark: '%23769656' },
-        blue:  { light: '%23dee3e6', dark: '%238ca2ad' },
-        wood:  { light: '%23f0d9b5', dark: '%23b58863' }
+        green: { light: '#eeeed2', dark: '#769656' },
+        blue:  { light: '#dee3e6', dark: '#8ca2ad' },
+        wood:  { light: '#f0d9b5', dark: '#b58863' }
       };
       const pal = palettes[theme] || palettes.green;
       const ns = "http://www." + "w3.org/2000/svg";
-      const svg = `<svg xmlns='${ns}' viewBox='0 0 64 64'><clipPath id='c'><rect width='64' height='64' rx='14'/></clipPath><g clip-path='url(%23c)'><rect x='0' y='0' width='32' height='32' fill='${pal.light}'/><rect x='32' y='0' width='32' height='32' fill='${pal.dark}'/><rect x='0' y='32' width='32' height='32' fill='${pal.dark}'/><rect x='32' y='32' width='32' height='32' fill='${pal.light}'/></g></svg>`;
-      link.href = `data:image/svg+xml,${svg}`;
+      const svg = `<svg xmlns="${ns}" viewBox="0 0 64 64"><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath><g clip-path="url(#c)"><rect x="0" y="0" width="32" height="32" fill="${pal.light}"/><rect x="32" y="0" width="32" height="32" fill="${pal.dark}"/><rect x="0" y="32" width="32" height="32" fill="${pal.dark}"/><rect x="32" y="32" width="32" height="32" fill="${pal.light}"/></g></svg>`;
+      const link = document.createElement('link');
+      link.id = 'app-favicon';
+      link.rel = 'icon';
+      link.type = 'image/svg+xml';
+      link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+      document.head.appendChild(link);
     }
 
     document.getElementById('theme-select').onchange = (e) => {
       document.body.classList.remove('theme-blue', 'theme-wood');
-      if (e.target.value !== 'green') document.body.classList.add(`theme-${e.target.value}`);
+      if (e.target.value !== 'green') document.body.classList.add(`theme-${e.target.value
+      updateFaviconForTheme(e.target.value);}`);
     };
 
     socket.on('rebuildBoards', () => {
