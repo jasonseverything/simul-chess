@@ -238,10 +238,10 @@
       gap: 14px;
     }
     .big-role-logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      padding: 6px;
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+      padding: 2px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -788,14 +788,24 @@
       max-width: none;
     }
     @media (min-width: 901px) {
+      body:not(.in-game) {
+        height: 100dvh;
+        overflow: hidden;
+      }
       #lobby {
-        min-height: calc(100dvh - 106px);
+        height: calc(100dvh - 102px);
+        min-height: 0;
         margin-bottom: 0;
         display: flex;
         flex-direction: column;
       }
       .lobby-split {
         flex: 1;
+        min-height: 0;
+      }
+      .lobby-right {
+        min-height: 0;
+        overflow-y: auto;
       }
     }
     .hidden { display: none !important; }
