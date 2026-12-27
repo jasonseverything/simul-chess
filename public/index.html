@@ -1452,20 +1452,34 @@
     const fpLayer = document.getElementById('floating-pieces-layer');
     if (fpLayer) {
       const floatConfigs = [
-        { p: 'N', left: 4, dur: 17, delay: -2, size: 54 },
-        { p: 'q', left: 11, dur: 22, delay: -9, size: 62 },
-        { p: 'B', left: 18, dur: 19, delay: -5, size: 46 },
-        { p: 'r', left: 26, dur: 24, delay: -14, size: 56 },
-        { p: 'K', left: 34, dur: 20, delay: -1, size: 64 },
-        { p: 'n', left: 42, dur: 16, delay: -11, size: 50 },
-        { p: 'P', left: 50, dur: 18, delay: -7, size: 40 },
-        { p: 'Q', left: 58, dur: 23, delay: -3, size: 60 },
-        { p: 'b', left: 66, dur: 19, delay: -15, size: 48 },
-        { p: 'R', left: 73, dur: 21, delay: -6, size: 54 },
-        { p: 'k', left: 80, dur: 25, delay: -12, size: 64 },
-        { p: 'p', left: 87, dur: 17, delay: -4, size: 42 },
-        { p: 'N', left: 93, dur: 20, delay: -10, size: 52 },
-        { p: 'q', left: 15, dur: 26, delay: -18, size: 58 }
+        { p: 'N', left: 2, dur: 17, delay: -2, size: 54 },
+        { p: 'q', left: 6, dur: 22, delay: -9, size: 62 },
+        { p: 'B', left: 10, dur: 19, delay: -5, size: 46 },
+        { p: 'r', left: 14, dur: 24, delay: -14, size: 56 },
+        { p: 'K', left: 18, dur: 20, delay: -1, size: 64 },
+        { p: 'n', left: 22, dur: 16, delay: -11, size: 50 },
+        { p: 'P', left: 26, dur: 18, delay: -7, size: 40 },
+        { p: 'Q', left: 30, dur: 23, delay: -3, size: 60 },
+        { p: 'b', left: 34, dur: 19, delay: -15, size: 48 },
+        { p: 'R', left: 38, dur: 21, delay: -6, size: 54 },
+        { p: 'k', left: 42, dur: 25, delay: -12, size: 64 },
+        { p: 'p', left: 46, dur: 17, delay: -4, size: 42 },
+        { p: 'N', left: 50, dur: 20, delay: -10, size: 52 },
+        { p: 'q', left: 54, dur: 26, delay: -18, size: 58 },
+        { p: 'B', left: 58, dur: 18, delay: -8, size: 48 },
+        { p: 'r', left: 62, dur: 23, delay: -13, size: 55 },
+        { p: 'K', left: 66, dur: 21, delay: -3, size: 62 },
+        { p: 'n', left: 70, dur: 17, delay: -16, size: 50 },
+        { p: 'P', left: 74, dur: 19, delay: -6, size: 42 },
+        { p: 'Q', left: 78, dur: 24, delay: -11, size: 60 },
+        { p: 'b', left: 82, dur: 18, delay: -2, size: 46 },
+        { p: 'R', left: 86, dur: 22, delay: -14, size: 54 },
+        { p: 'k', left: 90, dur: 20, delay: -7, size: 62 },
+        { p: 'p', left: 93, dur: 16, delay: -12, size: 40 },
+        { p: 'N', left: 96, dur: 21, delay: -4, size: 52 },
+        { p: 'Q', left: 12, dur: 25, delay: -19, size: 56 },
+        { p: 'k', left: 48, dur: 22, delay: -17, size: 58 },
+        { p: 'B', left: 84, dur: 19, delay: -9, size: 48 }
       ];
       floatConfigs.forEach(cfg => {
         const el = document.createElement('div');
