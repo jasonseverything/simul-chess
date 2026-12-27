@@ -1500,7 +1500,7 @@
     const proQueenEl = document.getElementById('pro-queen-icon');
     if (proQueenEl) proQueenEl.innerHTML = SVG_PIECES.Q;
     const emptyPiecesEl = document.getElementById('empty-boards-pieces');
-    if (emptyPiecesEl) emptyPiecesEl.innerHTML = `<span style="width:34px;height:34px;display:inline-flex;">${SVG_PIECES.K}</span><span style="width:34px;height:34px;display:inline-flex;">${SVG_PIECES.q}</span>`;
+    if (emptyPiecesEl) { emptyPiecesEl.style.opacity = '0.85'; emptyPiecesEl.innerHTML = `<span style="width:40px;height:40px;display:inline-flex;filter:drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.6));">${SVG_PIECES.p}</span>`; }
 
     let isMuted = false;
     let audioCtx = null;
