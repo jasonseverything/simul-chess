@@ -823,8 +823,9 @@
       }
       .role-box {
         flex: 1;
-        justify-content: space-between;
-        padding: 22px;
+        justify-content: center;
+        gap: 14px;
+        padding: 18px 20px;
       }
       .big-role-logo {
         width: 68px;
@@ -838,6 +839,22 @@
         overflow-y: auto;
       }
     }
+    .role-perks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .perk-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+    .challenger-box .perk-chip { border-color: rgba(16, 185, 129, 0.28); color: #a7f3d0; }
+    .pro-box .perk-chip { border-color: rgba(245, 158, 11, 0.28); color: #fde68a; }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -1067,6 +1084,10 @@
                 </div>
               </div>
               <p class="role-box-desc">Take Black on your own board, line up premoves while the Pro is busy, and outplay the host.</p>
+              <div class="role-perks">
+                <span class="perk-chip">♟️ Own Separate Board</span>
+                <span class="perk-chip">⚡ Live Premoves</span>
+              </div>
               <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Simul</button>
             </div>
 
@@ -1079,6 +1100,10 @@
                 </div>
               </div>
               <p class="role-box-desc">Command White across every active board simultaneously and take on the entire room.</p>
+              <div class="role-perks">
+                <span class="perk-chip">👑 Play Every Board</span>
+                <span class="perk-chip">⏱️ Set Time Rules</span>
+              </div>
               <button type="button" id="join-pro-btn" class="btn-pro role-action-btn">Enter as THE PRO</button>
             </div>
           </div>
