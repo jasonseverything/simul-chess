@@ -460,6 +460,57 @@
       font-size: 17px;
       padding: 4px 10px;
     }
+    #chat-toggle-btn { position: relative; display: inline-flex; align-items: center; gap: 5px; }
+    .chat-badge {
+      background: #3b82f6; color: #fff; font-size: 10px; font-weight: 900;
+      padding: 1px 5px; border-radius: 999px; min-width: 16px; text-align: center;
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+    }
+    #chat-drawer {
+      position: fixed; bottom: 18px; right: 18px; z-index: 300;
+      width: 330px; max-width: calc(100vw - 24px); height: 400px; max-height: 68dvh;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(16px);
+      border: 1px solid #475569; border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .chat-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 14px; background: rgba(30, 41, 59, 0.9);
+      border-bottom: 1px solid #334155; font-size: 13px; font-weight: 800;
+    }
+    #chat-messages {
+      flex: 1; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      user-select: text; -webkit-user-select: text;
+    }
+    .chat-msg {
+      background: rgba(30, 41, 59, 0.75); border: 1px solid #263348;
+      padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .chat-msg-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 3px; font-size: 11px; font-weight: 800;
+    }
+    .chat-name-pro { color: #fbbf24; }
+    .chat-name-challenger { color: #34d399; }
+    .chat-name-spectator { color: #94a3b8; }
+    .chat-time { color: #64748b; font-weight: 600; font-size: 10px; }
+    .chat-form {
+      display: flex; gap: 6px; padding: 10px;
+      background: rgba(11, 17, 32, 0.9); border-top: 1px solid #334155;
+    }
+    .chat-form input {
+      flex: 1; padding: 8px 11px; font-size: 13px; border-radius: 8px;
+    }
+    .chat-form button { padding: 8px 12px; font-size: 13px; border-radius: 8px; }
+    @media (max-width: 640px) {
+      #chat-drawer {
+        right: 10px; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto; max-width: none; height: 55dvh;
+      }
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -539,6 +590,7 @@
           <option value="wood">🎨 Wood</option>
         </select>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
+        <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
       </div>
 
       <div id="pro-controls" class="hidden" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -681,6 +733,20 @@
       <div id="spectator-grid"></div>
     </div>
   </div>
+  <div id="chat-drawer" class="hidden">
+    <div class="chat-header">
+      <span>💬 ROOM CHAT</span>
+      <button type="button" id="chat-close-btn" class="secondary" style="padding:3px 8px; font-size:11px;">✕</button>
+    </div>
+    <div id="chat-messages">
+      <div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Multiboard Chess chat!</div>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <input type="text" id="chat-input" placeholder="Send a message..." maxlength="180" autocomplete="off" />
+      <button type="submit" class="success">Send</button>
+    </form>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -1156,6 +1222,78 @@
       document.getElementById('lobby').classList.remove('hidden');
       const bg = document.getElementById('lobby-bg');
       if (bg) bg.classList.remove('hidden');
+    });
+
+    let chatOpen = false, unreadChatCount = 0;
+    const chatDrawer = document.getElementById('chat-drawer');
+    const chatUnreadEl = document.getElementById('chat-unread');
+    const chatMessagesEl = document.getElementById('chat-messages');
+
+    function setChatOpen(open) {
+      chatOpen = open;
+      chatDrawer.classList.toggle('hidden', !open);
+      if (open) {
+        unreadChatCount = 0;
+        chatUnreadEl.classList.add('hidden');
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+        setTimeout(() => document.getElementById('chat-input').focus(), 50);
+      }
+    }
+
+    document.getElementById('chat-toggle-btn').onclick = () => setChatOpen(!chatOpen);
+    document.getElementById('chat-close-btn').onclick = () => setChatOpen(false);
+
+    document.getElementById('chat-form').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      let sender = 'Spectator';
+      let roleTag = 'spectator';
+      if (role === 'pro') {
+        sender = (latestState && latestState.proName) || 'THE PRO';
+        roleTag = 'pro';
+      } else if (role === 'challenger' && latestState) {
+        const me = latestState.boards.find(b => b.id === myBoardId);
+        sender = me ? me.challengerName : 'Challenger';
+        roleTag = 'challenger';
+      } else {
+        const typed = document.getElementById('player-name').value.trim();
+        if (typed) sender = typed;
+      }
+      socket.emit('chatMessage', { text, sender, roleTag });
+      input.value = '';
+    };
+
+    socket.on('chatBroadcast', (msg) => {
+      if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
+        chatMessagesEl.innerHTML = '';
+      }
+      const item = document.createElement('div');
+      item.className = 'chat-msg';
+      const meta = document.createElement('div');
+      meta.className = 'chat-msg-meta';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = `chat-name-${msg.roleTag}`;
+      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'chat-time';
+      timeSpan.textContent = msg.time;
+      meta.appendChild(nameSpan);
+      meta.appendChild(timeSpan);
+
+      const bodyDiv = document.createElement('div');
+      bodyDiv.textContent = msg.text;
+      item.appendChild(meta);
+      item.appendChild(bodyDiv);
+      chatMessagesEl.appendChild(item);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+      if (!chatOpen) {
+        unreadChatCount++;
+        chatUnreadEl.textContent = unreadChatCount > 9 ? '9+' : unreadChatCount;
+        chatUnreadEl.classList.remove('hidden');
+      }
     });
 
     document.getElementById('mute-btn').onclick = () => {
