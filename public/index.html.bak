@@ -1170,6 +1170,40 @@
         height: 28px !important;
       }
     }
+
+    @media (max-width: 640px) {
+      header > div:last-child > .toolbar-group:first-child {
+        gap: 4px !important;
+        padding: 4px !important;
+      }
+      header > div:last-child > .toolbar-group:first-child > select,
+      header > div:last-child > .toolbar-group:first-child > button {
+        padding: 6px 7px !important;
+        font-size: 12px !important;
+        min-width: 0 !important;
+      }
+      #voice-active-controls {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 3px !important;
+        padding: 2px !important;
+        flex-shrink: 1 !important;
+        min-width: 0 !important;
+      }
+      #voice-mic-btn {
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+      #voice-leave-btn {
+        padding: 5px 6px !important;
+        font-size: 11px !important;
+      }
+      #mute-btn {
+        padding: 6px 7px !important;
+        flex-shrink: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
