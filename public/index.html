@@ -414,8 +414,14 @@
     body.theme-wood .sq.drag-over::after {
       background: rgba(253, 224, 71, 0.42);
     }
+    .board-stage, .chess-grid, .sq, .piece-wrap, .piece-wrap svg {
+      -webkit-touch-callout: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+    }
     .sq.dragging-origin .piece-wrap {
-      opacity: 0.25;
+      opacity: 0 !important;
+      visibility: hidden !important;
     }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
@@ -927,13 +933,16 @@
               if (e.pointerType === 'mouse' && e.button !== 0) return;
               if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
 
+              e.preventDefault();
+              const rect = sqDiv.getBoundingClientRect();
+              handleSquareClick(boardData, sqName, piece);
               if (isMyPiece) {
-                const rect = sqDiv.getBoundingClientRect();
+                const liveOrigin = container.querySelector(`.sq[data-sq="${sqName}"]`) || sqDiv;
                 activeDrag = {
                   boardData,
                   fromSq: sqName,
                   piece,
-                  originSqEl: sqDiv,
+                  originSqEl: liveOrigin,
                   startX: e.clientX,
                   startY: e.clientY,
                   sqSize: rect.width,
@@ -941,7 +950,6 @@
                   ghostEl: null
                 };
               }
-              handleSquareClick(boardData, sqName, piece);
             };
           }
           container.appendChild(sqDiv);
