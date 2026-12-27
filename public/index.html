@@ -618,15 +618,52 @@
       #pro-grid .clock { font-size: 16px; padding: 4px 10px; }
       #pro-grid .board-actions button { padding: 12px 10px; font-size: 14px; border-radius: 9px; }
       #pro-grid .coord-rank, #pro-grid .coord-file { display: block !important; }
+      header > div:last-child {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 6px !important;
+      }
+      .toolbar-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      #pro-controls {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 6px !important;
+      }
+      #pro-controls .toolbar-group {
+        display: flex;
+        width: 100%;
+        gap: 6px;
+      }
+      #pro-controls .toolbar-group > button,
+      #pro-controls .time-dropdown-wrap {
+        flex: 1;
+      }
+      #time-toggle-btn {
+        width: 100%;
+      }
       .time-control-box {
         position: fixed !important;
-        left: 12px !important;
-        right: 12px !important;
-        top: 118px !important;
+        left: 10px !important;
+        right: 10px !important;
+        top: auto !important;
+        bottom: calc(12px + env(safe-area-inset-bottom)) !important;
         width: auto !important;
         min-width: 0 !important;
+        padding: 16px !important;
+        border-radius: 18px !important;
+        background: rgba(15, 23, 42, 0.98) !important;
+        border: 1px solid #475569 !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.75), 0 0 0 100vmax rgba(0, 0, 0, 0.55) !important;
+        z-index: 400 !important;
       }
-      .preset-row button { flex: 1; padding: 8px 4px !important; font-size: 13px !important; }
+      .preset-row { gap: 6px !important; }
+      .preset-row button { flex: 1; padding: 10px 4px !important; font-size: 14px !important; border-radius: 9px !important; }
+      .slider-row { margin-top: 4px; }
       .promo-btn { width: 54px; height: 54px; }
       .board-stage { border-width: 1px !important; }
       .coord-rank {
@@ -699,6 +736,7 @@
                 <input type="range" id="time-slider" min="1" max="30" value="5" />
                 <span id="time-slider-val">5m</span>
               </div>
+              <button type="button" id="time-done-btn" class="success" style="width:100%; padding:8px; font-size:13px; margin-top:2px;">Done</button>
             </div>
           </div>
 
@@ -1665,6 +1703,7 @@
 
     const timeToggleBtn = document.getElementById('time-toggle-btn');
     const timePopover = document.getElementById('time-popover');
+    document.getElementById('time-done-btn').onclick = () => timePopover.classList.add('hidden');
     timeToggleBtn.onclick = (e) => {
       e.stopPropagation();
       timePopover.classList.toggle('hidden');
