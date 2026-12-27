@@ -1407,7 +1407,7 @@
               if (isMyPiece) {
                 const liveOrigin = container.querySelector(`.sq[data-sq="${sqName}"]`) || sqDiv;
                 activeDrag = {
-                  liveBoard,
+                  boardData: liveBoard,
                   fromSq: sqName,
                   piece,
                   originSqEl: liveOrigin,
