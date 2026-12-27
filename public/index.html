@@ -1001,6 +1001,57 @@
         align-self: flex-start !important;
       }
     }
+
+    @media (max-width: 640px) {
+      #mobile-arrow-btn {
+        flex-direction: column !important;
+        gap: 2px !important;
+        padding: 5px 10px !important;
+        font-size: 11px !important;
+        line-height: 1.1 !important;
+      }
+      #mobile-arrow-btn .btn-piece-icon {
+        width: 17px !important;
+        height: 17px !important;
+      }
+      #chat-toggle-btn, #voice-join-btn {
+        flex-direction: column !important;
+        gap: 2px !important;
+        padding: 5px 10px !important;
+        font-size: 11px !important;
+        line-height: 1.1 !important;
+      }
+      #mute-btn {
+        padding: 6px 10px !important;
+        flex-shrink: 0;
+      }
+      #challenger-header-controls {
+        padding: 2px !important;
+        border-radius: 9px !important;
+      }
+      #challenger-header-controls button {
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+      }
+      #pro-controls {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+      }
+      #pro-controls .toolbar-group:first-child {
+        flex: 0 0 auto !important;
+        width: auto !important;
+      }
+      #pro-controls .toolbar-group:last-child {
+        flex: 1 1 auto !important;
+        width: auto !important;
+      }
+      #pro-controls .toolbar-group:last-child > button {
+        padding: 8px 6px !important;
+        font-size: 12px !important;
+        white-space: nowrap;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1013,19 +1064,24 @@
   </div>
   <header>
     <div class="brand">
-      <span>♟️ MULTIBOARD CHESS</span>
-      <span id="player-counter" class="badge">0 / 15</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span>♟️ MULTIBOARD CHESS</span>
+        <span id="player-counter" class="badge">0 / 15</span>
+        <span id="live-score-badge" class="score-badge hidden">PRO 0 — 0 CHALLENGERS</span>
+      </div>
+      <div id="challenger-header-controls" class="toolbar-group hidden" title="Seat Controls">
+        <button type="button" id="c-leave-btn" class="secondary">← Leave</button>
+      </div>
     </div>
 
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-      <div class="toolbar-group" title="Board Theme & Audio">
+      <div class="toolbar-group" title="Board Theme & Tools">
         <span class="toolbar-label">View</span>
         <select id="theme-select" class="pro-select" title="Board Color Theme">
           <option value="green">🎨 Green</option>
           <option value="blue">🎨 Blue</option>
           <option value="wood">🎨 Wood</option>
         </select>
-        <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
         <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
@@ -1033,10 +1089,7 @@
           <button type="button" id="voice-mic-btn" class="success" style="padding:5px 9px !important; font-size:12px;" title="Mute / Unmute Mic"><span class="voice-live-dot"></span> Mic On</button>
           <button type="button" id="voice-leave-btn" class="danger" style="padding:5px 8px !important; font-size:12px;" title="Leave Voice">✕</button>
         </div>
-      </div>
-
-      <div id="challenger-header-controls" class="toolbar-group hidden" title="Seat Controls">
-        <button type="button" id="c-leave-btn" class="secondary">← Leave</button>
+        <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
       </div>
 
       <div id="pro-controls" class="hidden" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
