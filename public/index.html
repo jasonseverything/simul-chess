@@ -248,7 +248,7 @@
     }
     input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); }
     #pro-grid { display: grid; gap: 12px; margin: 0 auto; justify-content: center; }
-    #pro-grid.cols-1 { grid-template-columns: minmax(280px, 480px); }
+    #pro-grid.cols-1 { grid-template-columns: minmax(300px, 540px); }
     #pro-grid.cols-2 { grid-template-columns: repeat(2, minmax(260px, 420px)); }
     #pro-grid.cols-3 { grid-template-columns: repeat(3, minmax(220px, 340px)); }
     #pro-grid.cols-4 { grid-template-columns: repeat(4, minmax(180px, 280px)); }
@@ -454,6 +454,12 @@
       #challenger-main .clock { font-size: 16px; padding: 4px 10px; }
       #challenger-main .board-actions button { padding: 13px 12px; font-size: 15px; }
       #spectator-grid, #lobby-spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+      #pro-grid .board-card { padding: 12px; border-radius: 16px; }
+      #pro-grid .card-header, #pro-grid .card-footer { font-size: 15px; margin: 6px 0; }
+      #pro-grid .clock { font-size: 16px; padding: 4px 10px; }
+      #pro-grid .board-actions button { padding: 12px 10px; font-size: 14px; border-radius: 9px; }
+      #pro-grid .coord-rank, #pro-grid .coord-file { display: block !important; font-size: 10px; }
       .promo-btn { width: 54px; height: 54px; }
       .coord-rank, .coord-file { font-size: 10px; }
     }
@@ -506,11 +512,12 @@
           </div>
 
           <select id="pro-cols-select" class="pro-select" title="Boards per row">
+            <option value="auto" selected>⊞ Auto Fit</option>
             <option value="1">⊞ 1 Across</option>
             <option value="2">⊞ 2 Across</option>
             <option value="3">⊞ 3 Across</option>
             <option value="4">⊞ 4 Across</option>
-            <option value="5" selected>⊞ 5 Across</option>
+            <option value="5">⊞ 5 Across</option>
             <option value="6">⊞ 6 Across</option>
             <option value="7">⊞ 7 Across</option>
             <option value="8">⊞ 8 Across</option>
@@ -1371,7 +1378,13 @@
         });
         document.getElementById('start-btn').disabled = state.matchStarted || count === 0;
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
-        proGrid.className = `cols-${document.getElementById('pro-cols-select').value}`;
+        const colPref = document.getElementById('pro-cols-select').value;
+        if (colPref !== 'auto') {
+          proGrid.className = `cols-${colPref}`;
+        } else {
+          const bestCols = count <= 1 ? 1 : (count <= 4 ? 2 : (count <= 6 || count === 9 ? 3 : (count <= 12 ? 4 : 5)));
+          proGrid.className = `cols-${bestCols}`;
+        }
 
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
