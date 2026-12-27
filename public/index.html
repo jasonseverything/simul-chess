@@ -581,6 +581,32 @@
       border-color: #10b981;
       color: #34d399;
     }
+    .arrow-svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .sq.rmb-highlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(235, 97, 80, 0.55);
+      pointer-events: none;
+      z-index: 2;
+    }
+    #mobile-arrow-btn {
+      display: none;
+    }
+    @media (max-width: 640px) {
+      #mobile-arrow-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -706,6 +732,7 @@
           <option value="wood">🎨 Wood</option>
         </select>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
+        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows">↗ Arrow</button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
         <div id="voice-active-controls" class="voice-active-pill hidden">
@@ -883,6 +910,140 @@
     let playedSignatures = new Set();
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null, challengerFocused = false;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, lastAnimatedFen = {}, activeDrag = null, skipGlideMove = {};
+    let boardAnnotations = {}; // { [boardId]: { arrows: ["e2-e4"], highlights: ["d5"] } }
+    let rmbDrag = null;
+    let mobileArrowMode = false;
+    let mobileArrowStart = null;
+
+    const mobileArrowBtn = document.getElementById('mobile-arrow-btn');
+    if (mobileArrowBtn) {
+      mobileArrowBtn.onclick = () => {
+        mobileArrowMode = !mobileArrowMode;
+        mobileArrowStart = null;
+        mobileArrowBtn.classList.toggle('active-preset', mobileArrowMode);
+        mobileArrowBtn.textContent = mobileArrowMode ? '↗ Drawing' : '↗ Arrow';
+      };
+    }
+
+    function getAnnotations(boardId) {
+      if (!boardAnnotations[boardId]) boardAnnotations[boardId] = { arrows: [], highlights: [] };
+      return boardAnnotations[boardId];
+    }
+
+    function clearAnnotations(boardId) {
+      if (boardAnnotations[boardId] && (boardAnnotations[boardId].arrows.length || boardAnnotations[boardId].highlights.length)) {
+        boardAnnotations[boardId] = { arrows: [], highlights: [] };
+        renderedFens[boardId] = null;
+      }
+    }
+
+    function toggleArrowAnnotation(boardId, fromSq, toSq) {
+      const ann = getAnnotations(boardId);
+      if (fromSq === toSq) {
+        const idx = ann.highlights.indexOf(fromSq);
+        if (idx >= 0) ann.highlights.splice(idx, 1);
+        else ann.highlights.push(fromSq);
+      } else {
+        const key = `${fromSq}-${toSq}`;
+        const idx = ann.arrows.indexOf(key);
+        if (idx >= 0) ann.arrows.splice(idx, 1);
+        else ann.arrows.push(key);
+      }
+      renderedFens[boardId] = null;
+      if (latestState) renderState(latestState);
+    }
+
+    function buildArrowsSvg(arrows, files, ranks) {
+      if (!arrows || arrows.length === 0) return null;
+      const svgNS = "http://w3.org";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 800 800");
+      svg.setAttribute("class", "arrow-svg-layer");
+
+      const sqCenter = (sq) => {
+        const f = files.indexOf(sq[0]);
+        const r = ranks.indexOf(parseInt(sq[1], 10));
+        return { x: f * 100 + 50, y: r * 100 + 50, f, r };
+      };
+
+      arrows.forEach(pair => {
+        const [fromSq, toSq] = pair.split("-");
+        const a = sqCenter(fromSq), b = sqCenter(toSq);
+        if (a.f < 0 || b.f < 0) return;
+
+        const df = Math.abs(b.f - a.f), dr = Math.abs(b.r - a.r);
+        const isKnight = (df === 1 && dr === 2) || (df === 2 && dr === 1);
+
+        let points = [];
+        let p1 = a, p2 = b;
+        if (isKnight) {
+          const elbow = df === 2 ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+          p1 = elbow;
+          p2 = b;
+          points.push(`${a.x},${a.y}`, `${elbow.x},${elbow.y}`);
+        } else {
+          points.push(`${a.x},${a.y}`);
+        }
+
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
+        const ux = dx / len, uy = dy / len;
+        const headLen = 36, headHalfW = 24, shaftHalfW = 11;
+
+        const baseX = p2.x - ux * headLen;
+        const baseY = p2.y - uy * headLen;
+        const startOffset = isKnight ? 0 : 22;
+        const sx = a.x + ux * startOffset;
+        const sy = a.y + uy * startOffset;
+
+        const g = document.createElementNS(svgNS, "g");
+        g.setAttribute("opacity", "0.84");
+
+        if (isKnight) {
+          const polyLine = document.createElementNS(svgNS, "polyline");
+          polyLine.setAttribute("points", `${a.x},${a.y} ${p1.x},${p1.y} ${baseX},${baseY}`);
+          polyLine.setAttribute("fill", "none");
+          polyLine.setAttribute("stroke", "#f59e0b");
+          polyLine.setAttribute("stroke-width", String(shaftHalfW * 2));
+          polyLine.setAttribute("stroke-linecap", "round");
+          polyLine.setAttribute("stroke-linejoin", "round");
+          g.appendChild(polyLine);
+        } else {
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", sx); line.setAttribute("y1", sy);
+          line.setAttribute("x2", baseX); line.setAttribute("y2", baseY);
+          line.setAttribute("stroke", "#f59e0b");
+          line.setAttribute("stroke-width", String(shaftHalfW * 2));
+          line.setAttribute("stroke-linecap", "round");
+          g.appendChild(line);
+        }
+
+        const perpX = -uy, perpY = ux;
+        const tip = `${p2.x},${p2.y}`;
+        const leftWing = `${baseX + perpX * headHalfW},${baseY + perpY * headHalfW}`;
+        const rightWing = `${baseX - perpX * headHalfW},${baseY - perpY * headHalfW}`;
+        const head = document.createElementNS(svgNS, "polygon");
+        head.setAttribute("points", `${tip} ${leftWing} ${rightWing}`);
+        head.setAttribute("fill", "#f59e0b");
+        g.appendChild(head);
+
+        svg.appendChild(g);
+      });
+      return svg;
+    }
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button !== 2 || !rmbDrag) return;
+      const drag = rmbDrag;
+      rmbDrag = null;
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const targetSq = under ? under.closest('.sq[data-board-id]') : null;
+      if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardId) {
+        toggleArrowAnnotation(drag.boardId, drag.fromSq, targetSq.dataset.sq);
+      }
+    });
+
     let pendingPromotions = {};
 
     function cleanupActiveDrag() {
@@ -1124,7 +1285,9 @@
       const pmKey = pm ? `${pm.from}-${pm.to}` : '';
       const lastMoveKey = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
       const checkKey = boardData.checkedSquare || '';
-      const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}`;
+      const ann = interactive ? getAnnotations(boardData.id) : { arrows: [], highlights: [] };
+      const annKey = `${ann.arrows.join(',')};${ann.highlights.join(',')};${mobileArrowStart || ''}`;
+      const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}|${annKey}`;
       if (renderedFens[cacheKey] === stateKey) return;
       const prevFen = lastAnimatedFen[cacheKey] || null;
       lastAnimatedFen[cacheKey] = boardData.fen;
@@ -1137,14 +1300,7 @@
       const legalTargets = (isMyTurn && selected && boardData.legalMoves && boardData.legalMoves[selected]) ? boardData.legalMoves[selected] : [];
 
       if (interactive) {
-        container.oncontextmenu = (e) => {
-          e.preventDefault();
-          if (premoves[boardData.id] || selectedSquares[boardData.id] || pendingPromotions[boardData.id]) {
-            delete premoves[boardData.id]; delete selectedSquares[boardData.id]; delete pendingPromotions[boardData.id];
-            renderedFens[cacheKey] = null;
-            if (latestState) renderState(latestState);
-          }
-        };
+        container.oncontextmenu = (e) => e.preventDefault();
       }
 
       container.innerHTML = '';
@@ -1155,6 +1311,7 @@
           sqDiv.className = `sq ${isLight ? 'light' : 'dark'}`;
           if (boardData.lastMove && (boardData.lastMove.from === sqName || boardData.lastMove.to === sqName)) sqDiv.classList.add('last-move');
           if (boardData.checkedSquare === sqName) sqDiv.classList.add('in-check');
+          if (ann.highlights.includes(sqName) || mobileArrowStart === sqName) sqDiv.classList.add('rmb-highlight');
           if (selected === sqName) sqDiv.classList.add('selected');
           if (pm && (pm.from === sqName || pm.to === sqName)) sqDiv.classList.add('premove');
 
@@ -1184,7 +1341,37 @@
           if (interactive) {
             sqDiv.style.touchAction = isMyPiece ? 'none' : 'pan-y';
             sqDiv.onpointerdown = (e) => {
+              if (e.pointerType === 'mouse' && e.button === 2) {
+                e.preventDefault();
+                if (premoves[boardData.id] || pendingPromotions[boardData.id]) {
+                  delete premoves[boardData.id]; delete pendingPromotions[boardData.id];
+                  renderedFens[cacheKey] = null;
+                  if (latestState) renderState(latestState);
+                  return;
+                }
+                rmbDrag = { boardId: boardData.id, fromSq: sqName };
+                return;
+              }
               if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+              // Mobile Arrow Toggle Mode: tap first square, then tap second square
+              if (mobileArrowMode) {
+                e.preventDefault();
+                if (!mobileArrowStart) {
+                  mobileArrowStart = sqName;
+                  renderedFens[cacheKey] = null;
+                  if (latestState) renderState(latestState);
+                } else {
+                  const startSq = mobileArrowStart;
+                  mobileArrowStart = null;
+                  toggleArrowAnnotation(boardData.id, startSq, sqName);
+                }
+                return;
+              }
+
+              // Left-click / normal tap clears drawn arrows & highlights
+              clearAnnotations(boardData.id);
+
               if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
 
               e.preventDefault();
@@ -1209,6 +1396,11 @@
           container.appendChild(sqDiv);
         });
       });
+
+      if (interactive && ann.arrows.length > 0) {
+        const arrowSvg = buildArrowsSvg(ann.arrows, files, ranks);
+        if (arrowSvg) container.appendChild(arrowSvg);
+      }
 
       const moveSig = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
       if (isTouchDevice || (prevFen && prevFen !== boardData.fen && moveSig && skipGlideMove[boardData.id] === moveSig)) {
@@ -1343,11 +1535,11 @@
       proGrid.innerHTML = '';
       specGrid.innerHTML = '';
       lobbySpecGrid.innerHTML = '';
-      renderedFens = {}; lastAnimatedFen = {};
+      renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null;
     });
 
     socket.on('kickedToLobby', () => {
-      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; selectedSquares = {}; pendingPromotions = {};
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
@@ -1663,7 +1855,7 @@
     };
 
     socket.on('joinedPro', () => {
-      role = 'pro'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = 'pro'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
@@ -1678,7 +1870,7 @@
     };
 
     socket.on('joinedBoard', ({ boardId }) => {
-      role = 'challenger'; myBoardId = boardId; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = 'challenger'; myBoardId = boardId; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
@@ -1690,7 +1882,7 @@
 
     socket.on('forceLobby', () => {
       if (returnToLobbyTimer) { clearTimeout(returnToLobbyTimer); returnToLobbyTimer = null; }
-      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
       proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
@@ -1973,7 +2165,7 @@
             returnToLobbyTimer = null;
             role = null;
             myBoardId = null;
-            renderedFens = {}; lastAnimatedFen = {};
+            renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null;
             premoves = {};
             selectedSquares = {};
             pendingPromotions = {};
