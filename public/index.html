@@ -1957,27 +1957,6 @@
     }
 
     const copyInviteBtn = document.getElementById('copy-invite-btn');
-    copyInviteBtn.onclick = async () => {
-      const url = window.location.origin;
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch (e) {
-        const tmp = document.createElement('input');
-        tmp.value = url;
-        document.body.appendChild(tmp);
-        tmp.select();
-        document.execCommand('copy');
-        tmp.remove();
-      }
-      copyInviteBtn.textContent = '✓ Link Copied!';
-      copyInviteBtn.classList.add('copied');
-      setTimeout(() => {
-        copyInviteBtn.textContent = '🔗 Copy Invite Link';
-        copyInviteBtn.classList.remove('copied');
-      }, 2000);
-    };
-
-    const copyInviteBtn = document.getElementById('copy-invite-btn');
     if (copyInviteBtn) {
       copyInviteBtn.onclick = async () => {
         const url = window.location.origin;
