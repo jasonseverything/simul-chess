@@ -1064,12 +1064,17 @@
   <header>
     <div class="brand">
       <div style="display:flex; align-items:center; gap:8px;">
-        <span>♟️ MULTIBOARD CHESS</span>
+        <span style="display:inline-flex; align-items:center; gap:7px;"><span id="brand-king-icon" style="display:inline-flex; width:24px; height:24px; filter:drop-shadow(0 0 8px rgba(251, 191, 36, 0.65)) drop-shadow(0 2px 6px rgba(0,0,0,0.6));"></span><span>MULTIBOARD CHESS</span></span>
         <span id="player-counter" class="badge">0 / 15</span>
         <span id="live-score-badge" class="score-badge hidden">PRO 0 — 0 CHALLENGERS</span>
       </div>
-      <div id="challenger-header-controls" class="toolbar-group hidden" title="Seat Controls">
-        <button type="button" id="c-leave-btn" class="secondary">← Leave</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div id="pro-header-leave-wrap" class="toolbar-group hidden" title="Host Controls">
+          <button type="button" id="pro-leave-btn" class="secondary">← Leave</button>
+        </div>
+        <div id="challenger-header-controls" class="toolbar-group hidden" title="Seat Controls">
+          <button type="button" id="c-leave-btn" class="secondary">← Leave</button>
+        </div>
       </div>
     </div>
 
@@ -1128,7 +1133,6 @@
 
         <div class="toolbar-group" title="Match Controls">
           <button id="start-btn" class="success">▶ Start Clocks</button>
-          <button type="button" id="pro-leave-btn" class="secondary">← Leave</button>
           <button id="reset-btn" class="danger">Reset</button>
         </div>
       </div>
@@ -1574,6 +1578,8 @@
     if (chalPawnEl) chalPawnEl.innerHTML = SVG_PIECES.p;
     const proQueenEl = document.getElementById('pro-queen-icon');
     if (proQueenEl) proQueenEl.innerHTML = SVG_PIECES.Q;
+    const brandKingEl = document.getElementById('brand-king-icon');
+    if (brandKingEl) brandKingEl.innerHTML = SVG_PIECES.K;
     const emptyPiecesEl = document.getElementById('empty-boards-pieces');
     if (emptyPiecesEl) { emptyPiecesEl.style.opacity = '0.85'; emptyPiecesEl.innerHTML = `<span style="width:40px;height:40px;display:inline-flex;filter:drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.6));">${SVG_PIECES.p}</span>`; }
 
@@ -1962,6 +1968,7 @@
       role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; selectedSquares = {}; pendingPromotions = {};
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       document.body.classList.remove('in-game');
       mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
@@ -2515,6 +2522,7 @@
       document.getElementById('empty-pro-msg').classList.add('hidden');
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       document.body.classList.remove('in-game');
       mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
@@ -2736,7 +2744,7 @@
           btn.classList.toggle('active-preset', parseInt(btn.dataset.mins, 10) === initMins);
         });
         document.getElementById('start-btn').disabled = state.matchStarted || count === 0;
-        document.getElementById('pro-leave-btn').classList.toggle('hidden', state.matchStarted);
+        document.getElementById('pro-header-leave-wrap').classList.toggle('hidden', state.matchStarted);
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
         const colPref = document.getElementById('pro-cols-select').value;
         if (colPref !== 'auto') {
@@ -2803,6 +2811,7 @@
             pendingPromotions = {};
             document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
             document.getElementById('lobby').classList.remove('hidden');
       document.body.classList.remove('in-game');
       mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
@@ -2876,6 +2885,7 @@
       document.getElementById('empty-pro-msg').classList.add('hidden');
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
       document.getElementById('challenger-main').classList.remove('focused-mode');
       document.getElementById('c-focus-btn').textContent = '⤢ Focus';
       document.getElementById('lobby').classList.remove('hidden');
