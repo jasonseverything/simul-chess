@@ -1298,6 +1298,7 @@
   <script>
     const socket = io();
     let playedSignatures = new Set();
+    let spotlightBoardId = null, spotlightOrientation = 'white';
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null, challengerFocused = false;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, lastAnimatedFen = {}, activeDrag = null, skipGlideMove = {};
     let boardAnnotations = {}; // { [boardId]: { arrows: ["e2-e4"], highlights: ["d5"] } }
@@ -2675,6 +2676,28 @@
         el.textContent = `🚪 ${removed} left the match • Seat opened`;
       }
       prevLobbySnapshot = snap;
+    }
+
+    function applyLobbySpecCols(count) {
+      const sel = document.getElementById('spec-cols-select');
+      const val = sel ? sel.value : 'auto';
+      if (val !== 'auto') {
+        lobbySpecGrid.className = `cols-${val}`;
+      } else {
+        const best = count <= 1 ? 1 : (count <= 4 ? 2 : (count <= 6 || count === 9 ? 3 : (count <= 12 ? 4 : 5)));
+        lobbySpecGrid.className = `cols-${best}`;
+      }
+    }
+    const specColsSel = document.getElementById('spec-cols-select');
+    if (specColsSel) specColsSel.onchange = () => applyLobbySpecCols(latestState ? latestState.boards.length : 0);
+
+    const spotFlipBtn = document.getElementById('spot-flip-btn');
+    if (spotFlipBtn) {
+      spotFlipBtn.onclick = () => {
+        spotlightOrientation = spotlightOrientation === 'white' ? 'black' : 'white';
+        renderedFens['spot-board'] = null;
+        if (latestState) renderState(latestState);
+      };
     }
 
     function renderState(state) {
