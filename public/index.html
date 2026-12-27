@@ -727,6 +727,66 @@
       border-color: #ef4444 !important;
       box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28) !important;
     }
+    .spotlight-board-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      width: 100%;
+    }
+    .eval-bar-wrap {
+      width: 24px;
+      flex-shrink: 0;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .eval-bar-wrap.flipped {
+      justify-content: flex-start;
+    }
+    .eval-white-fill {
+      width: 100%;
+      height: 50%;
+      background: #f8fafc;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .eval-score-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 900;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.1;
+      padding: 3px 1px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .eval-score-label.white-adv {
+      bottom: 3px;
+      color: #0f172a;
+    }
+    .eval-score-label.black-adv {
+      top: 3px;
+      color: #f8fafc;
+    }
+    .eval-bar-wrap.flipped .eval-score-label.white-adv {
+      bottom: auto;
+      top: 3px;
+    }
+    .eval-bar-wrap.flipped .eval-score-label.black-adv {
+      top: auto;
+      bottom: 3px;
+    }
+    .spotlight-board-row .board-stage {
+      flex: 1;
+      max-width: none;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -1049,9 +1109,15 @@
         </div>
       </div>
       <div class="card-header"><span class="player-label"><span id="spot-top-name"></span><span id="spot-top-mat" class="mat-bar"></span></span><span id="spot-top-clock" class="clock">05:00</span></div>
-      <div class="board-stage">
+      <div class="spotlight-board-row">
+        <div id="spot-eval-wrap" class="eval-bar-wrap" title="Live Position Evaluation">
+          <div id="spot-eval-fill" class="eval-white-fill"></div>
+          <div id="spot-eval-label" class="eval-score-label white-adv">0.0</div>
+        </div>
+        <div class="board-stage">
         <div id="spot-board" class="chess-grid"></div>
         <div id="spot-gameover" class="gameover-banner hidden"><div id="spot-gameover-text" class="gameover-pill"></div></div>
+      </div>
       </div>
       <div class="card-footer"><span class="player-label"><span id="spot-bot-name"></span><span id="spot-bot-mat" class="mat-bar"></span></span><span id="spot-bot-clock" class="clock">05:00</span></div>
     </div>
@@ -2043,6 +2109,53 @@
       renderedFens['spot-board'] = null;
       if (latestState) renderState(latestState);
     };
+    function evaluateFenForSpotlight(boardObj) {
+      const st = (boardObj.status || '').toLowerCase();
+      if (boardObj.gameOver) {
+        if (st.includes('draw')) return { pct: 50, text: '½-½', whiteAdv: true };
+        if (st.includes('pro wins') || st.includes('white wins')) return { pct: 100, text: '1-0', whiteAdv: true };
+        if (st.includes('wins')) return { pct: 0, text: '0-1', whiteAdv: false };
+      }
+      const rows = (boardObj.fen || '').split(' ')[0].split('/');
+      const valMap = { P: 1.0, N: 3.1, B: 3.3, R: 5.0, Q: 9.0, K: 0 };
+      const centerBonus = [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0.05, 0.08, 0.1, 0.12, 0.12, 0.1, 0.08, 0.05],
+        [0.05, 0.12, 0.22, 0.28, 0.28, 0.22, 0.12, 0.05],
+        [0.05, 0.14, 0.28, 0.42, 0.42, 0.28, 0.14, 0.05],
+        [0.05, 0.14, 0.28, 0.42, 0.42, 0.28, 0.14, 0.05],
+        [0.05, 0.12, 0.22, 0.28, 0.28, 0.22, 0.12, 0.05],
+        [0.05, 0.08, 0.1, 0.12, 0.12, 0.1, 0.08, 0.05],
+        [0, 0, 0, 0, 0, 0, 0, 0]
+      ];
+      let score = 0.18;
+      rows.forEach((row, r) => {
+        let c = 0;
+        for (const ch of row) {
+          if (/[1-8]/.test(ch)) { c += parseInt(ch, 10); continue; }
+          const up = ch.toUpperCase();
+          const isW = ch === up;
+          let pScore = valMap[up] || 0;
+          if (up === 'N' || up === 'B' || up === 'P') {
+            pScore += centerBonus[r][c] * 0.65;
+          }
+          if (up === 'P') {
+            const advance = isW ? (6 - r) : (r - 1);
+            pScore += Math.max(0, advance) * 0.07;
+          }
+          score += isW ? pScore : -pScore;
+          c++;
+        }
+      });
+      if (boardObj.checkedSquare) {
+        score += boardObj.turn === 'b' ? 0.55 : -0.55;
+      }
+      const pct = Math.max(4, Math.min(96, Math.round(50 + 50 * (2 / (1 + Math.exp(-0.42 * score)) - 1))));
+      const absVal = Math.abs(score);
+      const text = absVal < 0.08 ? '0.0' : (absVal >= 10 ? absVal.toFixed(0) : absVal.toFixed(1));
+      return { pct, text, whiteAdv: score >= 0 };
+    }
+
     function closeSpotlightModal() {
       spotlightBoardId = null;
       document.getElementById('lobby-spotlight').classList.add('hidden');
@@ -2277,6 +2390,16 @@
           document.getElementById('spot-gameover').classList.toggle('hidden', !spotBoard.gameOver);
           document.getElementById('spot-gameover-text').textContent = spotBoard.status;
           drawChessboard(document.getElementById('spot-board'), spotBoard, spotlightOrientation, false);
+          const ev = evaluateFenForSpotlight(spotBoard);
+          const evalWrap = document.getElementById('spot-eval-wrap');
+          const evalFill = document.getElementById('spot-eval-fill');
+          const evalLbl = document.getElementById('spot-eval-label');
+          if (evalWrap && evalFill && evalLbl) {
+            evalWrap.classList.toggle('flipped', !isWhiteBottom);
+            evalFill.style.height = `${ev.pct}%`;
+            evalLbl.textContent = ev.text;
+            evalLbl.className = `eval-score-label ${ev.whiteAdv ? 'white-adv' : 'black-adv'}`;
+          }
         }
 
 
