@@ -930,10 +930,11 @@
       return boardAnnotations[boardId];
     }
 
-    function clearAnnotations(boardId) {
+    function clearAnnotations(boardId, rerender = true) {
       if (boardAnnotations[boardId] && (boardAnnotations[boardId].arrows.length || boardAnnotations[boardId].highlights.length)) {
         boardAnnotations[boardId] = { arrows: [], highlights: [] };
         renderedFens = {};
+        if (rerender && latestState) renderState(latestState);
       }
     }
 
@@ -1996,7 +1997,10 @@
           const prev = latestState.boards.find(x => x.id === b.id);
           if (!prev) return;
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
-          else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
+          else if (b.fen !== prev.fen) {
+            clearAnnotations(b.id, false);
+          }
+          if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
             playedSignatures.add(`${b.id}:${b.fen}`);
             if ((b.inCheck || b.checkedSquare || (b.lastMove && b.lastMove.check)) && soundToPlay !== 'gameover') soundToPlay = 'check';
             else if (b.lastMove && b.lastMove.promote && !['gameover', 'check'].includes(soundToPlay)) soundToPlay = 'promote';
