@@ -1367,7 +1367,7 @@
           if (interactive) {
             sqDiv.style.touchAction = isMyPiece ? 'none' : 'pan-y';
             sqDiv.onpointerdown = (e) => {
-              const liveBoard = (latestState && latestState.boards.find(x => x.id === liveBoard.id)) || boardData;
+              const liveBoard = (latestState && latestState.boards.find(x => x.id === boardData.id)) || boardData;
               if (e.pointerType === 'mouse' && e.button === 2) {
                 e.preventDefault();
                 if (premoves[liveBoard.id] || pendingPromotions[liveBoard.id]) {
@@ -1381,7 +1381,6 @@
               }
               if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-              // Mobile Arrow Toggle Mode: tap two squares to draw arrows (no square highlight) while still allowing moves when toggled off
               if (mobileArrowMode) {
                 e.preventDefault();
                 if (!mobileArrowStart) {
@@ -1396,7 +1395,6 @@
                 return;
               }
 
-              // Left-click / normal tap clears drawn arrows & highlights
               clearAnnotations(liveBoard.id);
 
               if (!latestState || !latestState.matchStarted || liveBoard.gameOver || pendingPromotions[liveBoard.id]) return;
@@ -1420,6 +1418,7 @@
               }
             };
           }
+
           container.appendChild(sqDiv);
         });
       });
