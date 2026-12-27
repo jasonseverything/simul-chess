@@ -23,9 +23,14 @@
       --sq-dark: #739552;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html {
+      background-color: #0b1120;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at top, #162038 0%, var(--bg-base) 65%);
+      background-color: var(--bg-base);
+      background-image: radial-gradient(circle at top, #162038 0%, var(--bg-base) 65%);
+      background-attachment: fixed;
       color: var(--text-primary);
       margin: 0;
       padding: 14px;
