@@ -2052,7 +2052,11 @@
         if (!text) return;
         let sender = '';
         let roleTag = 'spectator';
-        if (role === 'pro') {
+        const pWrap = document.getElementById('pro-header-leave-wrap');
+      if (pWrap) pWrap.classList.toggle('hidden', role !== 'pro' || state.matchStarted);
+      const cWrap = document.getElementById('challenger-header-controls');
+      if (cWrap) cWrap.classList.toggle('hidden', role !== 'challenger' || state.matchStarted);
+      if (role === 'pro') {
           sender = (latestState && latestState.proName) || document.getElementById('player-name').value.trim();
           roleTag = 'pro';
         } else if (role === 'challenger' && latestState) {
@@ -2782,6 +2786,10 @@
         });
       }
 
+      const pWrap = document.getElementById('pro-header-leave-wrap');
+      if (pWrap) pWrap.classList.toggle('hidden', role !== 'pro' || state.matchStarted);
+      const cWrap = document.getElementById('challenger-header-controls');
+      if (cWrap) cWrap.classList.toggle('hidden', role !== 'challenger' || state.matchStarted);
       if (role === 'pro') {
         const count = state.boards.length;
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
@@ -2956,9 +2964,55 @@
     document.getElementById('c-leave-btn').onclick = () => {
       if (myBoardId !== null) socket.emit('leaveChallenger', { boardId: myBoardId });
       returnSelfToLobby();
-    };
+        };
 
     socket.on('stateUpdate', (st) => { try { renderState(st); } catch (err) { console.error('Render error:', err); } });
-  </script>
+  
+    // --- Guaranteed Leave Seat & Header Visibility Sync ---
+    (function wireAllHeaderButtons() {
+      function doReturnToLobby() {
+        role = null;
+        myBoardId = null;
+        challengerFocused = false;
+        renderedFens = {};
+        lastAnimatedFen = {};
+        premoves = {};
+        selectedSquares = {};
+        pendingPromotions = {};
+        const pg = document.getElementById('pro-grid'); if (pg) pg.innerHTML = '';
+        const sg = document.getElementById('spectator-grid'); if (sg) sg.innerHTML = '';
+        const lsg = document.getElementById('lobby-spectator-grid'); if (lsg) lsg.innerHTML = '';
+        ['pro-grid', 'pro-controls', 'empty-pro-msg', 'challenger-view', 'challenger-header-controls', 'pro-header-leave-wrap'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        const cm = document.getElementById('challenger-main');
+        if (cm) cm.classList.remove('focused-mode');
+        const fb = document.getElementById('c-focus-btn');
+        if (fb) fb.textContent = '⤢ Focus';
+        const lb = document.getElementById('lobby');
+        if (lb) lb.classList.remove('hidden');
+        document.body.classList.remove('in-game');
+        const bg = document.getElementById('lobby-bg');
+        if (bg) bg.classList.remove('hidden');
+        if (latestState) renderState(latestState);
+      }
+
+      const pLeave = document.getElementById('pro-leave-btn');
+      if (pLeave) {
+        pLeave.onclick = () => {
+          socket.emit('leavePro');
+          doReturnToLobby();
+        };
+      }
+      const cLeave = document.getElementById('c-leave-btn');
+      if (cLeave) {
+        cLeave.onclick = () => {
+          if (myBoardId !== null) socket.emit('leaveChallenger', { boardId: myBoardId });
+          doReturnToLobby();
+        };
+      }
+    })();
+</script>
 </body>
 </html>
