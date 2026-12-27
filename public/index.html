@@ -1314,35 +1314,6 @@
 
     socket.on('chatBroadcast', (msg) => {
       appendChatMsg(msg, true);
-      if (false) {
-      if (chatMessagesEl.children.length === 1 && chatMessagesEl.firstElementChild.style.textAlign === 'center') {
-        chatMessagesEl.innerHTML = '';
-      }
-      const item = document.createElement('div');
-      item.className = 'chat-msg';
-      const meta = document.createElement('div');
-      meta.className = 'chat-msg-meta';
-      const nameSpan = document.createElement('span');
-      nameSpan.className = `chat-name-${msg.roleTag}`;
-      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
-      const timeSpan = document.createElement('span');
-      timeSpan.className = 'chat-time';
-      timeSpan.textContent = msg.time;
-      meta.appendChild(nameSpan);
-      meta.appendChild(timeSpan);
-
-      const bodyDiv = document.createElement('div');
-      bodyDiv.textContent = msg.text;
-      item.appendChild(meta);
-      item.appendChild(bodyDiv);
-      chatMessagesEl.appendChild(item);
-      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-
-      if (!chatOpen) {
-        unreadChatCount++;
-        chatUnreadEl.textContent = unreadChatCount > 9 ? '9+' : unreadChatCount;
-        chatUnreadEl.classList.remove('hidden');
-      }
     });
 
     document.getElementById('mute-btn').onclick = () => {
