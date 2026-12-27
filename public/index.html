@@ -400,17 +400,19 @@
       will-change: left, top;
     }
     .floating-drag-piece svg { width: 100%; height: 100%; }
-    .sq.drag-over {
-      box-shadow: inset 0 0 0 4px rgba(255, 255, 215, 0.88);
-      filter: brightness(1.06);
+    .sq.drag-over::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 190, 0.48);
+      pointer-events: none;
+      z-index: 1;
     }
-    body.theme-blue .sq.drag-over {
-      box-shadow: inset 0 0 0 4px rgba(186, 230, 253, 0.92);
-      filter: brightness(1.06);
+    body.theme-blue .sq.drag-over::after {
+      background: rgba(125, 211, 252, 0.45);
     }
-    body.theme-wood .sq.drag-over {
-      box-shadow: inset 0 0 0 4px rgba(254, 240, 138, 0.88);
-      filter: brightness(1.05);
+    body.theme-wood .sq.drag-over::after {
+      background: rgba(253, 224, 71, 0.42);
     }
     .sq.dragging-origin .piece-wrap {
       opacity: 0.25;
@@ -947,7 +949,7 @@
       });
 
       const moveSig = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
-      if (prevFen && prevFen !== boardData.fen && moveSig && skipGlideMove[boardData.id] === moveSig) {
+      if (isTouchDevice || (prevFen && prevFen !== boardData.fen && moveSig && skipGlideMove[boardData.id] === moveSig)) {
         delete skipGlideMove[boardData.id];
       } else if (prevFen && prevFen !== boardData.fen && boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
         const fromIdx = ranks.indexOf(parseInt(boardData.lastMove.from[1], 10)) * 8 + files.indexOf(boardData.lastMove.from[0]);
