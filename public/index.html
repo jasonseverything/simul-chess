@@ -2297,9 +2297,9 @@
       premoves = {};
       selectedSquares = {};
       pendingPromotions = {};
-      proGrid.innerHTML = '';
-      specGrid.innerHTML = '';
-      lobbySpecGrid.innerHTML = '';
+      const pg = document.getElementById('pro-grid'); if (pg) pg.innerHTML = '';
+      const sg = document.getElementById('spectator-grid'); if (sg) sg.innerHTML = '';
+      const lsg = document.getElementById('lobby-spectator-grid'); if (lsg) lsg.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
@@ -2568,7 +2568,7 @@
     socket.on('forceLobby', () => {
       if (returnToLobbyTimer) { clearTimeout(returnToLobbyTimer); returnToLobbyTimer = null; }
       role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
-      proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
+      const pg = document.getElementById('pro-grid'); if (pg) pg.innerHTML = ''; const sg = document.getElementById('spectator-grid'); if (sg) sg.innerHTML = ''; const lsg = document.getElementById('lobby-spectator-grid'); if (lsg) lsg.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
@@ -2929,9 +2929,9 @@
       premoves = {};
       selectedSquares = {};
       pendingPromotions = {};
-      proGrid.innerHTML = '';
-      specGrid.innerHTML = '';
-      lobbySpecGrid.innerHTML = '';
+      const pg = document.getElementById('pro-grid'); if (pg) pg.innerHTML = '';
+      const sg = document.getElementById('spectator-grid'); if (sg) sg.innerHTML = '';
+      const lsg = document.getElementById('lobby-spectator-grid'); if (lsg) lsg.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
       document.getElementById('empty-pro-msg').classList.add('hidden');
@@ -2958,7 +2958,7 @@
       returnSelfToLobby();
     };
 
-    socket.on('stateUpdate', renderState);
+    socket.on('stateUpdate', (st) => { try { renderState(st); } catch (err) { console.error('Render error:', err); } });
   </script>
 </body>
 </html>
