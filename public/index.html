@@ -46,9 +46,22 @@
       padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
     }
     .pro-select {
-      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
-      padding: 9px 11px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #0f172a;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 26px 7px 11px !important;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.2;
+      cursor: pointer;
     }
+    .pro-select:hover { border-color: #475569; background-color: #1e293b; }
     button {
       background: var(--accent-blue); color: white; border: none; padding: 11px 16px;
       border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation;
@@ -528,7 +541,7 @@
     <div id="lobby-spectator-grid" class="cols-3"></div>
   </div>
 
-  <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Simul" in the lobby...</div>
+  <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join the Swarm" in the lobby...</div>
   <div id="pro-grid" class="hidden"></div>
 
   <div id="challenger-view" class="hidden">
