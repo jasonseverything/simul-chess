@@ -589,14 +589,14 @@
       pointer-events: none;
       z-index: 6;
     }
-    .sq.rmb-highlight::before {
+    @media (min-width: 641px) { .sq.rmb-highlight::before {
       content: "";
       position: absolute;
       inset: 0;
       background: rgba(235, 97, 80, 0.55);
       pointer-events: none;
       z-index: 2;
-    }
+    } }
     #mobile-arrow-btn {
       display: none;
     }
@@ -732,7 +732,7 @@
           <option value="wood">🎨 Wood</option>
         </select>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
-        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows">↗ Arrow</button>
+        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows">♟ Move</button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
         <div id="voice-active-controls" class="voice-active-pill hidden">
@@ -921,7 +921,7 @@
         mobileArrowMode = !mobileArrowMode;
         mobileArrowStart = null;
         mobileArrowBtn.classList.toggle('active-preset', mobileArrowMode);
-        mobileArrowBtn.textContent = mobileArrowMode ? '↗ Drawing' : '↗ Arrow';
+        mobileArrowBtn.textContent = mobileArrowMode ? '↗ Arrows' : '♟ Move';
       };
     }
 
@@ -933,13 +933,14 @@
     function clearAnnotations(boardId) {
       if (boardAnnotations[boardId] && (boardAnnotations[boardId].arrows.length || boardAnnotations[boardId].highlights.length)) {
         boardAnnotations[boardId] = { arrows: [], highlights: [] };
-        renderedFens[boardId] = null;
+        renderedFens = {};
       }
     }
 
-    function toggleArrowAnnotation(boardId, fromSq, toSq) {
+    function toggleArrowAnnotation(boardId, fromSq, toSq, allowHighlight = true) {
       const ann = getAnnotations(boardId);
       if (fromSq === toSq) {
+        if (!allowHighlight) return;
         const idx = ann.highlights.indexOf(fromSq);
         if (idx >= 0) ann.highlights.splice(idx, 1);
         else ann.highlights.push(fromSq);
@@ -949,7 +950,7 @@
         if (idx >= 0) ann.arrows.splice(idx, 1);
         else ann.arrows.push(key);
       }
-      renderedFens[boardId] = null;
+      renderedFens = {};
       if (latestState) renderState(latestState);
     }
 
@@ -1033,16 +1034,18 @@
       return svg;
     }
 
-    window.addEventListener('mouseup', (e) => {
-      if (e.button !== 2 || !rmbDrag) return;
+    function finishRmbDrag(e) {
+      if (!rmbDrag) return;
       const drag = rmbDrag;
       rmbDrag = null;
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const targetSq = under ? under.closest('.sq[data-board-id]') : null;
       if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardId) {
-        toggleArrowAnnotation(drag.boardId, drag.fromSq, targetSq.dataset.sq);
+        toggleArrowAnnotation(drag.boardId, drag.fromSq, targetSq.dataset.sq, true);
       }
-    });
+    }
+    window.addEventListener('pointerup', (e) => { if (e.button === 2) finishRmbDrag(e); });
+    window.addEventListener('mouseup', (e) => { if (e.button === 2) finishRmbDrag(e); });
 
     let pendingPromotions = {};
 
@@ -1311,7 +1314,7 @@
           sqDiv.className = `sq ${isLight ? 'light' : 'dark'}`;
           if (boardData.lastMove && (boardData.lastMove.from === sqName || boardData.lastMove.to === sqName)) sqDiv.classList.add('last-move');
           if (boardData.checkedSquare === sqName) sqDiv.classList.add('in-check');
-          if (ann.highlights.includes(sqName) || mobileArrowStart === sqName) sqDiv.classList.add('rmb-highlight');
+          if (ann.highlights.includes(sqName)) sqDiv.classList.add('rmb-highlight');
           if (selected === sqName) sqDiv.classList.add('selected');
           if (pm && (pm.from === sqName || pm.to === sqName)) sqDiv.classList.add('premove');
 
@@ -1354,17 +1357,17 @@
               }
               if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-              // Mobile Arrow Toggle Mode: tap first square, then tap second square
+              // Mobile Arrow Toggle Mode: tap two squares to draw arrows (no square highlight) while still allowing moves when toggled off
               if (mobileArrowMode) {
                 e.preventDefault();
                 if (!mobileArrowStart) {
                   mobileArrowStart = sqName;
-                  renderedFens[cacheKey] = null;
-                  if (latestState) renderState(latestState);
                 } else {
                   const startSq = mobileArrowStart;
                   mobileArrowStart = null;
-                  toggleArrowAnnotation(boardData.id, startSq, sqName);
+                  if (startSq !== sqName) {
+                    toggleArrowAnnotation(boardData.id, startSq, sqName, false);
+                  }
                 }
                 return;
               }
