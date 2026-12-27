@@ -167,12 +167,12 @@
     }
     .lobby-split {
       display: grid;
-      grid-template-columns: 370px 1fr;
+      grid-template-columns: minmax(0, 370px) minmax(0, 1fr);
       gap: 28px;
       align-items: start;
     }
     @media (max-width: 900px) {
-      .lobby-split { grid-template-columns: 1fr; gap: 20px; }
+      .lobby-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     }
     .lobby-left {
       display: flex;
@@ -790,6 +790,29 @@
         line-height: 1 !important;
         z-index: 4;
       }
+    }
+
+    @media (max-width: 640px) {
+      #lobby { padding: 14px !important; border-radius: 16px !important; margin-top: 10px !important; }
+      .lobby-left, .lobby-right { min-width: 0; width: 100%; }
+      .lobby-right { padding: 12px !important; min-height: auto !important; border-radius: 14px !important; }
+      .arena-title { font-size: 24px !important; }
+      .role-box { padding: 14px !important; gap: 10px !important; }
+      .big-role-logo { width: 42px !important; height: 42px !important; padding: 5px !important; }
+      .role-box-title { font-size: 16px !important; }
+      .role-box-desc { font-size: 12px !important; }
+      .lineup-header { gap: 8px !important; }
+      #spec-cols-select { display: none !important; }
+      #lobby-spectator-grid,
+      #lobby-spectator-grid.cols-2,
+      #lobby-spectator-grid.cols-3,
+      #lobby-spectator-grid.cols-4,
+      #lobby-spectator-grid.cols-5 {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+      }
+      #lobby-empty-boards { padding: 22px 12px !important; }
+      .lobby-ticker { padding: 8px 10px !important; font-size: 11px !important; }
     }
   </style>
 </head>
