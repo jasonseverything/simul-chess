@@ -3422,6 +3422,23 @@
         } catch (err) {}
       }
 
+
+      const MOBILE_THEME_LABELS = { green: "🎨", blue: "🎨", wood: "🎨" };
+      const DESKTOP_THEME_LABELS = { green: "🎨 Green", blue: "🎨 Blue", wood: "🎨 Wood" };
+
+      function syncThemeSelectLabels() {
+        const s = document.getElementById("theme-select");
+        if (!s) return;
+        const isMobile = window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+        const map = isMobile ? MOBILE_THEME_LABELS : DESKTOP_THEME_LABELS;
+        Array.from(s.options).forEach(opt => {
+          if (map[opt.value]) opt.textContent = map[opt.value];
+        });
+      }
+
+      syncThemeSelectLabels();
+      window.addEventListener("resize", syncThemeSelectLabels);
+
       const sel = document.getElementById("theme-select");
       if (sel) {
         sel.addEventListener("change", (e) => paintThemeFavicon(e.target.value));

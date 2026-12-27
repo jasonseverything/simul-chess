@@ -1182,7 +1182,7 @@
         font-size: 12px !important;
         min-width: 0 !important;
       }
-      #voice-active-controls {
+      #voice-active-controls:not(.hidden) {
         display: inline-flex !important;
         align-items: center !important;
         gap: 3px !important;
