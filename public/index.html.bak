@@ -3039,5 +3039,58 @@
       }
     })();
 </script>
+
+  <script id="dynamic-favicon-script">
+    (function () {
+      const PALETTES = {
+        green: { light: "#eeeed2", dark: "#769656" },
+        blue:  { light: "#dee3e6", dark: "#8ca2ad" },
+        wood:  { light: "#f0d9b5", dark: "#b58863" }
+      };
+
+      function paintThemeFavicon(theme) {
+        try {
+          const pal = PALETTES[theme] || PALETTES.green;
+          const canvas = document.createElement("canvas");
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+
+          const r = 14;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.arcTo(64, 0, 64, 64, r);
+          ctx.arcTo(64, 64, 0, 64, r);
+          ctx.arcTo(0, 64, 0, 0, r);
+          ctx.arcTo(0, 0, 64, 0, r);
+          ctx.closePath();
+          ctx.clip();
+
+          ctx.fillStyle = pal.light;
+          ctx.fillRect(0, 0, 32, 32);
+          ctx.fillRect(32, 32, 32, 32);
+          ctx.fillStyle = pal.dark;
+          ctx.fillRect(32, 0, 32, 32);
+          ctx.fillRect(0, 32, 32, 32);
+
+          const pngUrl = canvas.toDataURL("image/png");
+          document.querySelectorAll("link[rel*='icon']").forEach(el => el.remove());
+          const link = document.createElement("link");
+          link.id = "app-favicon";
+          link.rel = "shortcut icon";
+          link.type = "image/png";
+          link.href = pngUrl;
+          document.head.appendChild(link);
+        } catch (err) {}
+      }
+
+      const sel = document.getElementById("theme-select");
+      if (sel) {
+        sel.addEventListener("change", (e) => paintThemeFavicon(e.target.value));
+        sel.addEventListener("input", (e) => paintThemeFavicon(e.target.value));
+      }
+    })();
+  </script>
 </body>
 </html>

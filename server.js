@@ -17,7 +17,7 @@ let proSocketId = null;
 let proName = 'THE PRO';
 let chatHistory = [];
 const connectedClients = new Set();
-const voicePeers = new Set();
+const voicePeers = new Map(); // socketId -> { name, roleTag, speaking }
 
 function createBoard(id, name, socketId) {
   return {
@@ -225,15 +225,39 @@ io.on('connection', (socket) => {
     io.emit('chatBroadcast', msgObj);
   });
 
-  socket.on('voiceJoin', () => {
-    voicePeers.add(socket.id);
-    socket.emit('voiceExistingPeers', Array.from(voicePeers).filter(id => id !== socket.id));
+  function broadcastVoiceRoster() {
+    const list = [];
+    for (const [id, info] of voicePeers.entries()) {
+      list.push({ id, name: info.name, roleTag: info.roleTag, speaking: Boolean(info.speaking) });
+    }
+    io.emit('voiceRoster', list);
+  }
+
+  socket.on('voiceJoin', ({ name, roleTag } = {}) => {
+    const cleanName = String(name || '').trim().slice(0, 18);
+    if (!cleanName) return;
+    const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
+    const existingIds = Array.from(voicePeers.keys()).filter(id => id !== socket.id);
+    voicePeers.set(socket.id, { name: cleanName, roleTag: validTag, speaking: false });
+    socket.emit('voiceExistingPeers', existingIds);
     socket.broadcast.emit('voicePeerJoined', socket.id);
+    broadcastVoiceRoster();
+  });
+
+  socket.on('voiceSpeaking', ({ speaking } = {}) => {
+    const entry = voicePeers.get(socket.id);
+    if (!entry) return;
+    const nextState = Boolean(speaking);
+    if (entry.speaking !== nextState) {
+      entry.speaking = nextState;
+      broadcastVoiceRoster();
+    }
   });
 
   socket.on('voiceLeave', () => {
     if (voicePeers.delete(socket.id)) {
       socket.broadcast.emit('voicePeerLeft', socket.id);
+      broadcastVoiceRoster();
     }
   });
 
@@ -272,7 +296,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     connectedClients.delete(socket.id);
-    if (voicePeers.delete(socket.id)) { socket.broadcast.emit('voicePeerLeft', socket.id); }
+    if (voicePeers.delete(socket.id)) { socket.broadcast.emit('voicePeerLeft', socket.id); broadcastVoiceRoster(); }
     if (socket.id === proSocketId) { proSocketId = null; io.emit('stateUpdate', getPublicState()); }
     if (connectedClients.size === 0) {
       chatHistory = [];
