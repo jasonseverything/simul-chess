@@ -695,6 +695,10 @@
         gap: 5px;
       }
     }
+    .name-required-error {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28) !important;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -1727,18 +1731,22 @@
       const input = document.getElementById('chat-input');
       const text = input.value.trim();
       if (!text) return;
-      let sender = 'Spectator';
+      let sender = '';
       let roleTag = 'spectator';
       if (role === 'pro') {
-        sender = (latestState && latestState.proName) || 'THE PRO';
+        sender = (latestState && latestState.proName) || document.getElementById('player-name').value.trim();
         roleTag = 'pro';
       } else if (role === 'challenger' && latestState) {
         const me = latestState.boards.find(b => b.id === myBoardId);
-        sender = me ? me.challengerName : 'Challenger';
+        sender = me ? me.challengerName : document.getElementById('player-name').value.trim();
         roleTag = 'challenger';
       } else {
-        const typed = document.getElementById('player-name').value.trim();
-        if (typed) sender = typed;
+        sender = document.getElementById('player-name').value.trim();
+      }
+      if (!sender) {
+        setChatOpen(false);
+        requirePlayerName();
+        return;
       }
       socket.emit('chatMessage', { text, sender, roleTag });
       input.value = '';
@@ -2014,8 +2022,24 @@
 
     document.getElementById('pro-cols-select').onchange = () => { if (latestState) renderState(latestState); };
 
+        function requirePlayerName() {
+      const inp = document.getElementById('player-name');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) {
+        if (inp) {
+          inp.classList.add('name-required-error');
+          inp.placeholder = '⚠️ Enter your name first!';
+          inp.focus();
+          setTimeout(() => inp.classList.remove('name-required-error'), 1600);
+        }
+        return null;
+      }
+      return val;
+    }
+
     document.getElementById('join-pro-btn').onclick = () => {
-      const name = document.getElementById('player-name').value;
+      const name = requirePlayerName();
+      if (!name) return;
       socket.emit('joinPro', { name });
     };
 
@@ -2031,7 +2055,8 @@
     });
 
     document.getElementById('join-challenger-btn').onclick = () => {
-      const name = document.getElementById('player-name').value;
+      const name = requirePlayerName();
+      if (!name) return;
       socket.emit('joinSimul', { name });
     };
 

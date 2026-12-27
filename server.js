@@ -209,7 +209,8 @@ io.on('connection', (socket) => {
   socket.on('chatMessage', ({ text, sender, roleTag }) => {
     const cleanText = String(text || '').trim().slice(0, 140);
     if (!cleanText) return;
-    const cleanSender = String(sender || 'Spectator').trim().slice(0, 18) || 'Spectator';
+    const cleanSender = String(sender || '').trim().slice(0, 18);
+    if (!cleanSender || cleanSender.toLowerCase() === 'spectator') return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
     const msgObj = {
       id: Date.now() + Math.random(),
