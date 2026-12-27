@@ -29,7 +29,9 @@
       color: var(--text-primary);
       margin: 0;
       padding: 14px;
-      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior-y: contain;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
       user-select: none;
       -webkit-user-select: none;
     }
@@ -414,6 +416,30 @@
       #spectator-grid, #lobby-spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .promo-btn { width: 42px; height: 42px; }
     }
+    /* mobile-v2 */
+    @media (max-width: 640px) {
+      body { padding: 8px 8px calc(20px + env(safe-area-inset-bottom)) 8px; }
+      header { padding: 10px 12px; gap: 8px; border-radius: 12px; margin-bottom: 12px; }
+      .brand { font-size: 15px; width: 100%; justify-content: space-between; }
+      header > div:last-child { width: 100%; justify-content: space-between; }
+      #pro-cols-select { display: none !important; }
+      .toolbar-group button, .toolbar-group .pro-select { padding: 9px 11px !important; font-size: 13px; }
+      .role-cards { grid-template-columns: 1fr; gap: 10px; }
+      .arena-title { font-size: 26px; }
+      #lobby { padding: 16px; border-radius: 18px; }
+      .roster-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      #pro-grid.cols-1, #pro-grid.cols-2, #pro-grid.cols-3, #pro-grid.cols-4, #pro-grid.cols-5, #pro-grid.cols-6, #pro-grid.cols-7, #pro-grid.cols-8 {
+        grid-template-columns: 1fr; max-width: 100%; gap: 12px;
+      }
+      #challenger-main { max-width: 100%; padding: 10px; border-radius: 14px; }
+      #challenger-main .board-stage { max-width: 100%; }
+      #challenger-main .card-header, #challenger-main .card-footer { font-size: 15px; }
+      #challenger-main .clock { font-size: 16px; padding: 4px 10px; }
+      #challenger-main .board-actions button { padding: 13px 12px; font-size: 15px; }
+      #spectator-grid, #lobby-spectator-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .promo-btn { width: 54px; height: 54px; }
+      .coord-rank, .coord-file { font-size: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -613,10 +639,12 @@
       }
       if (activeDrag.isDragging && activeDrag.ghostEl) {
         e.preventDefault();
+        const touchLift = e.pointerType === 'touch' ? 38 : 0;
+        const visualY = e.clientY - touchLift;
         activeDrag.ghostEl.style.left = `${e.clientX}px`;
-        activeDrag.ghostEl.style.top = `${e.clientY}px`;
+        activeDrag.ghostEl.style.top = `${visualY}px`;
         document.querySelectorAll('.sq.drag-over').forEach(el => el.classList.remove('drag-over'));
-        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const under = document.elementFromPoint(e.clientX, visualY);
         const targetSq = under ? under.closest('.sq[data-board-id]') : null;
         if (targetSq && parseInt(targetSq.dataset.boardId, 10) === activeDrag.boardData.id) {
           targetSq.classList.add('drag-over');
@@ -632,7 +660,8 @@
 
       if (!wasDragging) return; // Normal click already handled on pointerdown
 
-      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const touchLift = e.pointerType === 'touch' ? 38 : 0;
+      const under = document.elementFromPoint(e.clientX, e.clientY - touchLift);
       const targetSq = under ? under.closest('.sq[data-board-id]') : null;
       if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardData.id) {
         const toSq = targetSq.dataset.sq;
