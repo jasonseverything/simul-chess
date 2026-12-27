@@ -600,11 +600,21 @@
     #mobile-arrow-btn {
       display: none;
     }
+    .btn-piece-icon {
+      display: inline-flex;
+      width: 15px;
+      height: 15px;
+      vertical-align: middle;
+    }
+    .btn-piece-icon svg {
+      width: 100%;
+      height: 100%;
+    }
     @media (max-width: 640px) {
-      #mobile-arrow-btn {
+      body.in-game #mobile-arrow-btn {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
       }
     }
     .hidden { display: none !important; }
@@ -732,7 +742,7 @@
           <option value="wood">🎨 Wood</option>
         </select>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
-        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows">♟ Move</button>
+        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
         <div id="voice-active-controls" class="voice-active-pill hidden">
@@ -916,12 +926,21 @@
     let mobileArrowStart = null;
 
     const mobileArrowBtn = document.getElementById('mobile-arrow-btn');
+    function updateMobileArrowBtnUI() {
+      if (!mobileArrowBtn) return;
+      mobileArrowBtn.classList.toggle('active-preset', mobileArrowMode);
+      if (mobileArrowMode) {
+        mobileArrowBtn.innerHTML = `<span class="btn-piece-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg></span><span>Arrows</span>`;
+      } else {
+        mobileArrowBtn.innerHTML = `<span class="btn-piece-icon">${SVG_PIECES.N}</span><span>Move</span>`;
+      }
+    }
     if (mobileArrowBtn) {
+      updateMobileArrowBtnUI();
       mobileArrowBtn.onclick = () => {
         mobileArrowMode = !mobileArrowMode;
         mobileArrowStart = null;
-        mobileArrowBtn.classList.toggle('active-preset', mobileArrowMode);
-        mobileArrowBtn.textContent = mobileArrowMode ? '↗ Arrows' : '♟ Move';
+        updateMobileArrowBtnUI();
       };
     }
 
@@ -1547,6 +1566,8 @@
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
+      document.body.classList.remove('in-game');
+      mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
       const bg = document.getElementById('lobby-bg');
       if (bg) bg.classList.remove('hidden');
     });
@@ -1861,6 +1882,7 @@
     socket.on('joinedPro', () => {
       role = 'pro'; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
+      document.body.classList.add('in-game');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('pro-grid').classList.remove('hidden');
@@ -1876,6 +1898,7 @@
     socket.on('joinedBoard', ({ boardId }) => {
       role = 'challenger'; myBoardId = boardId; renderedFens = {}; lastAnimatedFen = {}; boardAnnotations = {}; mobileArrowStart = null; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
+      document.body.classList.add('in-game');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
       document.getElementById('challenger-view').classList.remove('hidden');
@@ -1894,6 +1917,8 @@
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
+      document.body.classList.remove('in-game');
+      mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
       document.getElementById('lobby-bg').classList.remove('hidden');
     });
 
@@ -2179,6 +2204,8 @@
             document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('challenger-header-controls').classList.add('hidden');
             document.getElementById('lobby').classList.remove('hidden');
+      document.body.classList.remove('in-game');
+      mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
             const bg = document.getElementById('lobby-bg');
             if (bg) bg.classList.remove('hidden');
             if (latestState) renderState(latestState);
@@ -2252,6 +2279,8 @@
       document.getElementById('challenger-main').classList.remove('focused-mode');
       document.getElementById('c-focus-btn').textContent = '⤢ Focus';
       document.getElementById('lobby').classList.remove('hidden');
+      document.body.classList.remove('in-game');
+      mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
       const bg = document.getElementById('lobby-bg');
       if (bg) bg.classList.remove('hidden');
       if (latestState) renderState(latestState);
