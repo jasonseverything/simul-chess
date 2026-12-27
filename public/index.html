@@ -389,6 +389,21 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px; font-weight: 800; color: #60a5fa; min-width: 34px; text-align: right;
     }
+    .floating-drag-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.18);
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+      will-change: left, top;
+    }
+    .floating-drag-piece svg { width: 100%; height: 100%; }
+    .sq.drag-over {
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75);
+    }
+    .sq.dragging-origin .piece-wrap {
+      opacity: 0.25;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -570,8 +585,69 @@
     const socket = io();
     let playedSignatures = new Set();
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null;
-    let selectedSquares = {}, premoves = {}, renderedFens = {}, dragSource = null;
-    let pendingPromotions = {}; playedSignatures.clear();
+    let selectedSquares = {}, premoves = {}, renderedFens = {}, activeDrag = null, skipGlideBoardId = null;
+    let pendingPromotions = {};
+
+    function cleanupActiveDrag() {
+      if (!activeDrag) return;
+      if (activeDrag.ghostEl) activeDrag.ghostEl.remove();
+      document.querySelectorAll('.sq.drag-over').forEach(el => el.classList.remove('drag-over'));
+      document.querySelectorAll('.sq.dragging-origin').forEach(el => el.classList.remove('dragging-origin'));
+      activeDrag = null;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activeDrag) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      if (!activeDrag.isDragging && Math.hypot(dx, dy) > 5) {
+        activeDrag.isDragging = true;
+        activeDrag.originSqEl.classList.add('dragging-origin');
+        const ghost = document.createElement('div');
+        ghost.className = 'floating-drag-piece';
+        ghost.style.width = `${activeDrag.sqSize}px`;
+        ghost.style.height = `${activeDrag.sqSize}px`;
+        ghost.innerHTML = SVG_PIECES[activeDrag.piece];
+        document.body.appendChild(ghost);
+        activeDrag.ghostEl = ghost;
+      }
+      if (activeDrag.isDragging && activeDrag.ghostEl) {
+        e.preventDefault();
+        activeDrag.ghostEl.style.left = `${e.clientX}px`;
+        activeDrag.ghostEl.style.top = `${e.clientY}px`;
+        document.querySelectorAll('.sq.drag-over').forEach(el => el.classList.remove('drag-over'));
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const targetSq = under ? under.closest('.sq[data-board-id]') : null;
+        if (targetSq && parseInt(targetSq.dataset.boardId, 10) === activeDrag.boardData.id) {
+          targetSq.classList.add('drag-over');
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!activeDrag) return;
+      const drag = activeDrag;
+      const wasDragging = drag.isDragging;
+      cleanupActiveDrag();
+
+      if (!wasDragging) return; // Normal click already handled on pointerdown
+
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const targetSq = under ? under.closest('.sq[data-board-id]') : null;
+      if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardData.id) {
+        const toSq = targetSq.dataset.sq;
+        if (toSq && toSq !== drag.fromSq) {
+          skipGlideBoardId = drag.boardData.id;
+          submitOrQueueMove(drag.boardData, drag.fromSq, toSq);
+          return;
+        }
+      }
+      // Dropped back on origin or outside board: keep piece selected
+      renderedFens[drag.boardData.id] = null;
+      if (latestState) renderState(latestState);
+    });
+
+    window.addEventListener('pointercancel', cleanupActiveDrag); playedSignatures.clear();
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     const SVG_PIECES = {
@@ -794,40 +870,46 @@
             sqDiv.appendChild(mark);
           }
 
+          sqDiv.dataset.sq = sqName;
+          sqDiv.dataset.boardId = boardData.id;
+
           if (piece) {
             const wrap = document.createElement('div');
             wrap.className = 'piece-wrap';
             wrap.innerHTML = SVG_PIECES[piece];
-            if (isMyPiece && !isTouchDevice) {
-              wrap.style.pointerEvents = 'auto';
-              wrap.draggable = true;
-              wrap.ondragstart = (e) => {
-                dragSource = { boardId: boardData.id, from: sqName };
-                selectedSquares[boardData.id] = sqName;
-                e.dataTransfer.setData('text/plain', sqName);
-                if (latestState) renderState(latestState);
-              };
-            }
             sqDiv.appendChild(wrap);
           }
 
           if (interactive) {
-            if (!isTouchDevice) {
-              sqDiv.ondragover = (e) => e.preventDefault();
-              sqDiv.ondrop = (e) => {
-                e.preventDefault();
-                if (dragSource && dragSource.boardId === boardData.id) { submitOrQueueMove(boardData, dragSource.from, sqName); dragSource = null; }
-              };
-              sqDiv.onmousedown = (e) => { if (e.button === 0) handleSquareClick(boardData, sqName, piece); };
-            } else {
-              sqDiv.ontouchstart = (e) => { e.preventDefault(); handleSquareClick(boardData, sqName, piece); };
-            }
+            sqDiv.style.touchAction = 'none';
+            sqDiv.onpointerdown = (e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
+
+              if (isMyPiece) {
+                const rect = sqDiv.getBoundingClientRect();
+                activeDrag = {
+                  boardData,
+                  fromSq: sqName,
+                  piece,
+                  originSqEl: sqDiv,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  sqSize: rect.width,
+                  isDragging: false,
+                  ghostEl: null
+                };
+              }
+              handleSquareClick(boardData, sqName, piece);
+            };
           }
           container.appendChild(sqDiv);
         });
       });
 
-      if (prevFen && prevFen !== boardData.fen && boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
+      if (skipGlideBoardId === boardData.id) {
+        skipGlideBoardId = null;
+      } else if (prevFen && prevFen !== boardData.fen && boardData.lastMove && boardData.lastMove.from && boardData.lastMove.to) {
         const fromIdx = ranks.indexOf(parseInt(boardData.lastMove.from[1], 10)) * 8 + files.indexOf(boardData.lastMove.from[0]);
         const toIdx = ranks.indexOf(parseInt(boardData.lastMove.to[1], 10)) * 8 + files.indexOf(boardData.lastMove.to[0]);
         if (fromIdx >= 0 && toIdx >= 0 && container.children[toIdx]) {
