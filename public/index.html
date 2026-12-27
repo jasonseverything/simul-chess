@@ -1133,7 +1133,7 @@
         </div>
 
         <div id="lobby-empty-boards" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
-          <div style="font-size:28px; margin-bottom:8px;">♟️</div>
+          <div id="empty-boards-pieces" style="display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:10px; opacity:0.65;"></div>
           <div style="font-size:14px; font-weight:700; color:#94a3b8; margin-bottom:4px;">No active boards yet</div>
           <div style="font-size:12px;">Click <strong>Join Simul</strong> on the left to claim a board — live games will appear right here!</div>
         </div>
@@ -1499,6 +1499,8 @@
     if (chalPawnEl) chalPawnEl.innerHTML = SVG_PIECES.p;
     const proQueenEl = document.getElementById('pro-queen-icon');
     if (proQueenEl) proQueenEl.innerHTML = SVG_PIECES.Q;
+    const emptyPiecesEl = document.getElementById('empty-boards-pieces');
+    if (emptyPiecesEl) emptyPiecesEl.innerHTML = `<span style="width:34px;height:34px;display:inline-flex;">${SVG_PIECES.K}</span><span style="width:34px;height:34px;display:inline-flex;">${SVG_PIECES.q}</span>`;
 
     let isMuted = false;
     let audioCtx = null;
