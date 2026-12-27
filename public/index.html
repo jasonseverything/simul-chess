@@ -401,7 +401,16 @@
     }
     .floating-drag-piece svg { width: 100%; height: 100%; }
     .sq.drag-over {
-      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75);
+      box-shadow: inset 0 0 0 4px rgba(255, 255, 215, 0.88);
+      filter: brightness(1.06);
+    }
+    body.theme-blue .sq.drag-over {
+      box-shadow: inset 0 0 0 4px rgba(186, 230, 253, 0.92);
+      filter: brightness(1.06);
+    }
+    body.theme-wood .sq.drag-over {
+      box-shadow: inset 0 0 0 4px rgba(254, 240, 138, 0.88);
+      filter: brightness(1.05);
     }
     .sq.dragging-origin .piece-wrap {
       opacity: 0.25;
@@ -611,7 +620,7 @@
     const socket = io();
     let playedSignatures = new Set();
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null;
-    let selectedSquares = {}, premoves = {}, renderedFens = {}, activeDrag = null, skipGlideMove = {};
+    let selectedSquares = {}, premoves = {}, renderedFens = {}, lastAnimatedFen = {}, activeDrag = null, skipGlideMove = {};
     let pendingPromotions = {};
 
     function cleanupActiveDrag() {
@@ -855,7 +864,8 @@
       const checkKey = boardData.checkedSquare || '';
       const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}`;
       if (renderedFens[cacheKey] === stateKey) return;
-      const prevFen = renderedFens[cacheKey] ? renderedFens[cacheKey].split('|')[0] : null;
+      const prevFen = lastAnimatedFen[cacheKey] || null;
+      lastAnimatedFen[cacheKey] = boardData.fen;
       renderedFens[cacheKey] = stateKey;
 
       const grid = parseFenBoard(boardData.fen);
@@ -1069,11 +1079,11 @@
       proGrid.innerHTML = '';
       specGrid.innerHTML = '';
       lobbySpecGrid.innerHTML = '';
-      renderedFens = {};
+      renderedFens = {}; lastAnimatedFen = {};
     });
 
     socket.on('kickedToLobby', () => {
-      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      role = null; myBoardId = null; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       const bg = document.getElementById('lobby-bg');
@@ -1110,7 +1120,7 @@
     };
 
     socket.on('joinedPro', () => {
-      role = 'pro'; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = 'pro'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
@@ -1125,7 +1135,7 @@
     };
 
     socket.on('joinedBoard', ({ boardId }) => {
-      role = 'challenger'; myBoardId = boardId; renderedFens = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = 'challenger'; myBoardId = boardId; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; pendingPromotions = {}; playedSignatures.clear();
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('lobby-spectator-wrap').classList.add('hidden');
       document.getElementById('lobby-bg').classList.add('hidden');
@@ -1137,7 +1147,7 @@
 
     socket.on('forceLobby', () => {
       if (returnToLobbyTimer) { clearTimeout(returnToLobbyTimer); returnToLobbyTimer = null; }
-      role = null; myBoardId = null; renderedFens = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = null; myBoardId = null; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
       proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
@@ -1396,7 +1406,7 @@
             returnToLobbyTimer = null;
             role = null;
             myBoardId = null;
-            renderedFens = {};
+            renderedFens = {}; lastAnimatedFen = {};
             premoves = {};
             selectedSquares = {};
             pendingPromotions = {};
