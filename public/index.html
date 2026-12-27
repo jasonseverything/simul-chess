@@ -261,7 +261,11 @@
       background: var(--bg-surface); border: 2px solid var(--border-subtle); border-radius: 14px;
       padding: 9px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .board-card.pro-turn { border-color: var(--accent-amber); box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
+    .board-card.pro-turn {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, var(--bg-surface) 38%);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 0 28px rgba(245, 158, 11, 0.42);
+    }
     .board-card.game-over { border-color: #475569; }
     .card-header, .card-footer {
       display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin: 4px 0; gap: 6px;
@@ -459,9 +463,22 @@
       #pro-grid .card-header, #pro-grid .card-footer { font-size: 15px; margin: 6px 0; }
       #pro-grid .clock { font-size: 16px; padding: 4px 10px; }
       #pro-grid .board-actions button { padding: 12px 10px; font-size: 14px; border-radius: 9px; }
-      #pro-grid .coord-rank, #pro-grid .coord-file { display: block !important; font-size: 10px; }
+      #pro-grid .coord-rank, #pro-grid .coord-file { display: block !important; }
       .promo-btn { width: 54px; height: 54px; }
-      .coord-rank, .coord-file { font-size: 10px; }
+      .coord-rank {
+        top: 2px !important;
+        left: 3px !important;
+        font-size: 9px !important;
+        line-height: 1 !important;
+        z-index: 3;
+      }
+      .coord-file {
+        bottom: 2px !important;
+        right: 3px !important;
+        font-size: 9px !important;
+        line-height: 1 !important;
+        z-index: 3;
+      }
     }
   </style>
 </head>
