@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Swarm Chess</title>
+  <title>MultiboardChess.com</title>
   <style>
     :root {
       --bg-base: #0b1120;
@@ -521,7 +521,7 @@
   </div>
   <header>
     <div class="brand">
-      <span>🐝 SWARM CHESS</span>
+      <span>♟️ MULTIBOARDCHESS.COM</span>
       <span id="player-counter" class="badge">0 / 15</span>
     </div>
 
@@ -580,8 +580,8 @@
 
   <div id="lobby">
     <div class="arena-hero">
-      <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">SWARM OPEN • 5:00</span></div>
-      <h1 class="arena-title">SWARM CHESS</h1>
+      <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">LOBBY OPEN • 5:00</span></div>
+      <h1 class="arena-title">MULTIBOARDCHESS.COM</h1>
       <p class="arena-sub">One Pro plays White on every board simultaneously against up to 15 people.</p>
     </div>
 
@@ -594,7 +594,7 @@
         <div>
           <div class="role-badge">♔ White Pieces • Host</div>
           <h3>The Pro</h3>
-          <p>Command up to 15 boards at once, control the master clocks, and defend against the swarm.</p>
+          <p>Command up to 15 boards at once, control the master clocks, and command every board simultaneously.</p>
         </div>
         <button id="join-pro-btn" class="btn-pro">Enter as THE PRO</button>
       </div>
@@ -605,7 +605,7 @@
           <h3>Challenger</h3>
           <p>Claim a board, queue premoves while the Pro is busy, and team up to take them down.</p>
         </div>
-        <button id="join-challenger-btn" class="btn-challenger">Join the Swarm</button>
+        <button id="join-challenger-btn" class="btn-challenger">Join Match</button>
       </div>
     </div>
 
@@ -616,7 +616,7 @@
     <div id="seat-list" class="roster-grid"></div>
     <div class="lobby-ticker">
       <span class="ticker-tag">LIVE</span>
-      <span id="ticker-text">Swarm open — waiting for players to claim their seats...</span>
+      <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
     </div>
   </div>
 
@@ -652,7 +652,7 @@
     <div id="lobby-spectator-grid" class="cols-3"></div>
   </div>
 
-  <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join the Swarm" in the lobby...</div>
+  <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Match" in the lobby...</div>
   <div id="pro-grid" class="hidden"></div>
 
   <div id="challenger-view" class="hidden">
@@ -1304,7 +1304,7 @@
         el.textContent = `⚡ ${newest} claimed Seat #${seatNum} • just now`;
       } else if (snap.names.length < prevLobbySnapshot.names.length) {
         const removed = prevLobbySnapshot.names.find(n => !snap.names.includes(n)) || 'A challenger';
-        el.textContent = `🚪 ${removed} left the swarm • Seat opened`;
+        el.textContent = `🚪 ${removed} left the match • Seat opened`;
       }
       prevLobbySnapshot = snap;
     }
@@ -1366,7 +1366,7 @@
         document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
         const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : (initMins <= 15 ? 'RAPID' : 'CLASSICAL'));
-        document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `SWARM OPEN • ${initMins}:00 ${modeLabel}`;
+        document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `LOBBY OPEN • ${initMins}:00 ${modeLabel}`;
         const seatList = document.getElementById('seat-list');
         seatList.innerHTML = '';
         for (let i = 0; i < state.maxBoards; i++) {
