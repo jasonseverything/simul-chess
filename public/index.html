@@ -704,6 +704,7 @@
 
         <div class="toolbar-group" title="Match Controls">
           <button id="start-btn" class="success">▶ Start Clocks</button>
+          <button type="button" id="pro-leave-btn" class="secondary">← Leave</button>
           <button id="reset-btn" class="danger">Reset</button>
         </div>
       </div>
@@ -802,6 +803,7 @@
         <button id="c-draw-btn" class="secondary">½ Offer Draw</button>
         <button id="c-resign-btn" class="danger">🏳️ Resign</button>
       </div>
+      <button type="button" id="c-leave-btn" class="secondary" style="width:100%; margin-top:8px; padding:9px; font-size:13px;">← Leave Seat & Return to Lobby</button>
     </div>
 
     <div id="spectator-section" class="hidden">
@@ -1862,6 +1864,7 @@
           btn.classList.toggle('active-preset', parseInt(btn.dataset.mins, 10) === initMins);
         });
         document.getElementById('start-btn').disabled = state.matchStarted || count === 0;
+        document.getElementById('pro-leave-btn').classList.toggle('hidden', state.matchStarted);
         document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
         const colPref = document.getElementById('pro-cols-select').value;
         if (colPref !== 'auto') {
@@ -1932,6 +1935,7 @@
 
         updateDrawButton(document.getElementById('c-draw-btn'), b, 'challenger');
         document.getElementById('c-resign-btn').disabled = !state.matchStarted || b.gameOver;
+        document.getElementById('c-leave-btn').classList.toggle('hidden', state.matchStarted);
 
         drawChessboard(document.getElementById('challenger-board'), b, 'black', true);
 
@@ -1971,6 +1975,63 @@
         copyInviteBtn.textContent = '🔗 Copy Invite Link';
         copyInviteBtn.classList.remove('copied');
       }, 2000);
+    };
+
+    const copyInviteBtn = document.getElementById('copy-invite-btn');
+    if (copyInviteBtn) {
+      copyInviteBtn.onclick = async () => {
+        const url = window.location.origin;
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (e) {
+          const tmp = document.createElement('input');
+          tmp.value = url;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          tmp.remove();
+        }
+        copyInviteBtn.textContent = '✓ Link Copied!';
+        copyInviteBtn.classList.add('copied');
+        setTimeout(() => {
+          copyInviteBtn.textContent = '🔗 Copy Invite Link';
+          copyInviteBtn.classList.remove('copied');
+        }, 2000);
+      };
+    }
+
+    function returnSelfToLobby() {
+      role = null;
+      myBoardId = null;
+      challengerFocused = false;
+      renderedFens = {};
+      lastAnimatedFen = {};
+      premoves = {};
+      selectedSquares = {};
+      pendingPromotions = {};
+      proGrid.innerHTML = '';
+      specGrid.innerHTML = '';
+      lobbySpecGrid.innerHTML = '';
+      document.getElementById('pro-grid').classList.add('hidden');
+      document.getElementById('pro-controls').classList.add('hidden');
+      document.getElementById('empty-pro-msg').classList.add('hidden');
+      document.getElementById('challenger-view').classList.add('hidden');
+      document.getElementById('challenger-main').classList.remove('focused-mode');
+      document.getElementById('c-focus-btn').textContent = '⤢ Focus';
+      document.getElementById('lobby').classList.remove('hidden');
+      const bg = document.getElementById('lobby-bg');
+      if (bg) bg.classList.remove('hidden');
+      if (latestState) renderState(latestState);
+    }
+
+    document.getElementById('pro-leave-btn').onclick = () => {
+      socket.emit('leavePro');
+      returnSelfToLobby();
+    };
+
+    document.getElementById('c-leave-btn').onclick = () => {
+      if (myBoardId !== null) socket.emit('leaveChallenger', { boardId: myBoardId });
+      returnSelfToLobby();
     };
 
     socket.on('stateUpdate', renderState);

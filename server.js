@@ -242,6 +242,23 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('leavePro', () => {
+    if (socket.id === proSocketId && !matchStarted) {
+      proSocketId = null;
+      proName = 'THE PRO';
+      io.emit('stateUpdate', getPublicState());
+    }
+  });
+
+  socket.on('leaveChallenger', ({ boardId }) => {
+    if (matchStarted) return;
+    const idx = boards.findIndex(b => b.id === boardId && b.challengerSocketId === socket.id);
+    if (idx === -1) return;
+    boards.splice(idx, 1);
+    io.emit('rebuildBoards');
+    io.emit('stateUpdate', getPublicState());
+  });
+
   socket.on('resetAll', () => {
     if (socket.id !== proSocketId) return;
     matchStarted = false;
