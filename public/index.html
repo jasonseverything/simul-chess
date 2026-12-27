@@ -263,8 +263,19 @@
     }
     .board-card.pro-turn {
       border-color: #fbbf24;
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, var(--bg-surface) 38%);
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 0 28px rgba(245, 158, 11, 0.42);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, var(--bg-surface) 40%);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5), 0 0 30px rgba(245, 158, 11, 0.45);
+      opacity: 1;
+      transition: opacity 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .board-card.waiting-turn {
+      opacity: 0.68;
+      filter: brightness(0.84);
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+    .board-card.waiting-turn:hover {
+      opacity: 0.92;
+      filter: brightness(0.96);
     }
     .board-card.game-over { border-color: #475569; }
     .card-header, .card-footer {
@@ -465,19 +476,20 @@
       #pro-grid .board-actions button { padding: 12px 10px; font-size: 14px; border-radius: 9px; }
       #pro-grid .coord-rank, #pro-grid .coord-file { display: block !important; }
       .promo-btn { width: 54px; height: 54px; }
+      .board-stage { border-width: 1px !important; }
       .coord-rank {
-        top: 2px !important;
-        left: 3px !important;
+        top: 3px !important;
+        left: 4px !important;
         font-size: 9px !important;
         line-height: 1 !important;
-        z-index: 3;
+        z-index: 4;
       }
       .coord-file {
-        bottom: 2px !important;
-        right: 3px !important;
+        bottom: 3px !important;
+        right: 4px !important;
         font-size: 9px !important;
         line-height: 1 !important;
-        z-index: 3;
+        z-index: 4;
       }
     }
   </style>
@@ -952,7 +964,7 @@
           }
 
           if (interactive) {
-            sqDiv.style.touchAction = 'none';
+            sqDiv.style.touchAction = isMyPiece ? 'none' : 'pan-y';
             sqDiv.onpointerdown = (e) => {
               if (e.pointerType === 'mouse' && e.button !== 0) return;
               if (!latestState || !latestState.matchStarted || boardData.gameOver || pendingPromotions[boardData.id]) return;
@@ -1417,7 +1429,10 @@
           document.getElementById(`p-gameover-text-${b.id}`).textContent = b.status;
           renderPromoOverlay(document.getElementById(`p-promo-${b.id}`), b);
 
-          card.classList.toggle('pro-turn', state.matchStarted && !b.gameOver && b.turn === 'w');
+          const isProMove = state.matchStarted && !b.gameOver && b.turn === 'w';
+          const isWaitingMove = state.matchStarted && !b.gameOver && b.turn !== 'w';
+          card.classList.toggle('pro-turn', isProMove);
+          card.classList.toggle('waiting-turn', isWaitingMove);
           card.classList.toggle('game-over', b.gameOver);
 
           updateDrawButton(document.getElementById(`p-draw-${b.id}`), b, 'pro');
