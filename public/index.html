@@ -1125,9 +1125,50 @@
       border-radius: 6px !important;
     }
     .peer-vol-slider {
-      width: 68px;
+      width: 88px;
+      height: 24px;
+      margin: 0;
+      padding: 0 2px;
       accent-color: #10b981;
       cursor: pointer;
+      touch-action: none;
+    }
+    .peer-vol-slider::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      #voice-roster-bar {
+        margin: -6px auto 12px auto !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+      }
+      #voice-peers-list {
+        width: 100% !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+      .voice-peer-chip {
+        width: 100% !important;
+        justify-content: space-between !important;
+        padding: 8px 12px !important;
+        gap: 10px !important;
+        font-size: 13px !important;
+      }
+      .peer-mute-btn {
+        padding: 6px 10px !important;
+        font-size: 13px !important;
+        flex-shrink: 0;
+      }
+      .peer-vol-slider {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 110px !important;
+        max-width: 170px !important;
+        height: 28px !important;
+      }
     }
   </style>
 </head>
@@ -2288,6 +2329,10 @@
 
         if (!isSelf) {
           const pref = getPeerPref(peer.id);
+          const ctrlWrap = document.createElement('div');
+          ctrlWrap.style.display = 'inline-flex';
+          ctrlWrap.style.alignItems = 'center';
+          ctrlWrap.style.gap = '8px';
           const muteBtn = document.createElement('button');
           muteBtn.type = 'button';
           muteBtn.className = `peer-mute-btn ${pref.muted ? 'danger' : 'secondary'}`;
@@ -2298,7 +2343,7 @@
             if (peerAudioEls[peer.id]) peerAudioEls[peer.id].muted = pref.muted;
             renderVoiceRoster();
           };
-          chip.appendChild(muteBtn);
+          ctrlWrap.appendChild(muteBtn);
 
           const volSlider = document.createElement('input');
           volSlider.type = 'range';
@@ -2313,7 +2358,8 @@
             volSlider.title = `Volume: ${Math.round(v * 100)}%`;
             if (peerAudioEls[peer.id]) peerAudioEls[peer.id].volume = v;
           };
-          chip.appendChild(volSlider);
+          ctrlWrap.appendChild(volSlider);
+          chip.appendChild(ctrlWrap);
         }
 
         listEl.appendChild(chip);

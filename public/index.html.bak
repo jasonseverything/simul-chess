@@ -1051,6 +1051,84 @@
         white-space: nowrap;
       }
     }
+
+    #voice-roster-bar {
+      max-width: 1380px;
+      margin: -8px auto 14px auto;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .voice-roster-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #34d399;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .voice-peer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .voice-peer-chip.speaking {
+      border-color: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .speaking-wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 12px;
+      width: 14px;
+    }
+    .speaking-wave span {
+      display: block;
+      width: 2.5px;
+      height: 4px;
+      background: #64748b;
+      border-radius: 2px;
+      transition: height 0.1s ease, background 0.1s ease;
+    }
+    .voice-peer-chip.speaking .speaking-wave span {
+      background: #10b981;
+      animation: voiceBounce 0.55s infinite ease-in-out;
+    }
+    .voice-peer-chip.speaking .speaking-wave span:nth-child(2) { animation-delay: 0.15s; }
+    .voice-peer-chip.speaking .speaking-wave span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes voiceBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+    .peer-mute-btn {
+      padding: 3px 7px !important;
+      font-size: 11px !important;
+      border-radius: 6px !important;
+    }
+    .peer-vol-slider {
+      width: 68px;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -1138,6 +1216,11 @@
       </div>
     </div>
   </header>
+
+  <div id="voice-roster-bar" class="hidden">
+    <span class="voice-roster-title"><span class="voice-live-dot"></span> Voice Room</span>
+    <div id="voice-peers-list" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"></div>
+  </div>
 
   <div id="lobby">
     <div class="lobby-split">
@@ -2162,11 +2245,118 @@
       showLobbyToast(msg);
     });
 
-    // --- WebRTC Peer-to-Peer Voice Chat ---
+    // --- WebRTC Peer-to-Peer Voice Chat (Name Required + Talking Indicator + Per-User Mute & Volume) ---
     let localStream = null, micMuted = false, inVoice = false;
+    let voiceRosterData = [];
     const peerConnections = {};
     const peerAudioEls = {};
+    const peerAudioPrefs = {}; // { [peerId]: { muted: boolean, volume: number } }
+    let vadAudioCtx = null, vadInterval = null, lastSpeakingSent = false;
     const rtcConfig = { iceServers: [{ urls: 'stun:google.com' }, { urls: 'stun:google.com' }] };
+
+    function getPeerPref(peerId) {
+      if (!peerAudioPrefs[peerId]) peerAudioPrefs[peerId] = { muted: false, volume: 1.0 };
+      return peerAudioPrefs[peerId];
+    }
+
+    function renderVoiceRoster() {
+      const bar = document.getElementById('voice-roster-bar');
+      const listEl = document.getElementById('voice-peers-list');
+      if (!bar || !listEl) return;
+      if (!inVoice || voiceRosterData.length === 0) {
+        bar.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      voiceRosterData.forEach(peer => {
+        const isSelf = peer.id === socket.id;
+        const chip = document.createElement('div');
+        chip.className = `voice-peer-chip${peer.speaking ? ' speaking' : ''}`;
+
+        const wave = document.createElement('span');
+        wave.className = 'speaking-wave';
+        wave.innerHTML = '<span></span><span></span><span></span>';
+        chip.appendChild(wave);
+
+        const label = document.createElement('span');
+        const prefix = peer.roleTag === 'pro' ? '♔ ' : '';
+        label.textContent = isSelf ? `${prefix}${peer.name} (You)` : `${prefix}${peer.name}`;
+        chip.appendChild(label);
+
+        if (!isSelf) {
+          const pref = getPeerPref(peer.id);
+          const muteBtn = document.createElement('button');
+          muteBtn.type = 'button';
+          muteBtn.className = `peer-mute-btn ${pref.muted ? 'danger' : 'secondary'}`;
+          muteBtn.title = pref.muted ? 'Unmute User' : 'Mute User';
+          muteBtn.textContent = pref.muted ? '🔇' : '🔊';
+          muteBtn.onclick = () => {
+            pref.muted = !pref.muted;
+            if (peerAudioEls[peer.id]) peerAudioEls[peer.id].muted = pref.muted;
+            renderVoiceRoster();
+          };
+          chip.appendChild(muteBtn);
+
+          const volSlider = document.createElement('input');
+          volSlider.type = 'range';
+          volSlider.className = 'peer-vol-slider';
+          volSlider.min = '0';
+          volSlider.max = '100';
+          volSlider.value = String(Math.round(pref.volume * 100));
+          volSlider.title = `Volume: ${volSlider.value}%`;
+          volSlider.oninput = (e) => {
+            const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)) / 100;
+            pref.volume = v;
+            volSlider.title = `Volume: ${Math.round(v * 100)}%`;
+            if (peerAudioEls[peer.id]) peerAudioEls[peer.id].volume = v;
+          };
+          chip.appendChild(volSlider);
+        }
+
+        listEl.appendChild(chip);
+      });
+    }
+
+    function startLocalSpeakingDetector(stream) {
+      stopLocalSpeakingDetector();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        vadAudioCtx = new AudioCtx();
+        const src = vadAudioCtx.createMediaStreamSource(stream);
+        const analyser = vadAudioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        vadInterval = setInterval(() => {
+          if (!inVoice || micMuted) {
+            if (lastSpeakingSent) {
+              lastSpeakingSent = false;
+              socket.emit('voiceSpeaking', { speaking: false });
+            }
+            return;
+          }
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const isSpeaking = avg > 16;
+          if (isSpeaking !== lastSpeakingSent) {
+            lastSpeakingSent = isSpeaking;
+            socket.emit('voiceSpeaking', { speaking: isSpeaking });
+          }
+        }, 160);
+      } catch (e) {}
+    }
+
+    function stopLocalSpeakingDetector() {
+      if (vadInterval) { clearInterval(vadInterval); vadInterval = null; }
+      if (vadAudioCtx) { try { vadAudioCtx.close(); } catch (e) {} vadAudioCtx = null; }
+      lastSpeakingSent = false;
+    }
 
     function cleanupPeer(peerId) {
       if (peerConnections[peerId]) {
@@ -2200,6 +2390,9 @@
           document.body.appendChild(audio);
           peerAudioEls[peerId] = audio;
         }
+        const pref = getPeerPref(peerId);
+        audio.muted = pref.muted;
+        audio.volume = pref.volume;
         audio.srcObject = e.streams[0];
         audio.play().catch(() => {});
       };
@@ -2211,8 +2404,26 @@
       return pc;
     }
 
+    function resolveVoiceIdentity() {
+      let name = '';
+      let roleTag = 'spectator';
+      if (role === 'pro') {
+        name = (latestState && latestState.proName) || document.getElementById('player-name')?.value.trim() || '';
+        roleTag = 'pro';
+      } else if (role === 'challenger' && latestState) {
+        const me = latestState.boards.find(b => b.id === myBoardId);
+        name = me ? me.challengerName : (document.getElementById('player-name')?.value.trim() || '');
+        roleTag = 'challenger';
+      } else {
+        name = typeof requirePlayerName === 'function' ? (requirePlayerName() || '') : (document.getElementById('player-name')?.value.trim() || '');
+      }
+      return name ? { name, roleTag } : null;
+    }
+
     async function joinVoiceChat() {
       if (inVoice) return;
+      const ident = resolveVoiceIdentity();
+      if (!ident) return;
       try {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -2220,12 +2431,15 @@
         });
         inVoice = true;
         micMuted = false;
-        document.getElementById('voice-join-btn').classList.add('hidden');
-        document.getElementById('voice-active-controls').classList.remove('hidden');
+        document.getElementById('voice-join-btn')?.classList.add('hidden');
+        document.getElementById('voice-active-controls')?.classList.remove('hidden');
         const micBtn = document.getElementById('voice-mic-btn');
-        micBtn.className = 'success';
-        micBtn.innerHTML = '<span class="voice-live-dot"></span> Mic On';
-        socket.emit('voiceJoin');
+        if (micBtn) {
+          micBtn.className = 'success';
+          micBtn.innerHTML = '<span class="voice-live-dot"></span> Mic On';
+        }
+        startLocalSpeakingDetector(localStream);
+        socket.emit('voiceJoin', ident);
       } catch (err) {
         alert('Microphone access was blocked or unavailable. Please allow mic permissions in your browser.');
       }
@@ -2234,14 +2448,16 @@
     function leaveVoiceChat() {
       if (!inVoice) return;
       inVoice = false;
+      stopLocalSpeakingDetector();
       socket.emit('voiceLeave');
       Object.keys(peerConnections).forEach(cleanupPeer);
       if (localStream) {
         localStream.getTracks().forEach(t => t.stop());
         localStream = null;
       }
-      document.getElementById('voice-active-controls').classList.add('hidden');
-      document.getElementById('voice-join-btn').classList.remove('hidden');
+      document.getElementById('voice-active-controls')?.classList.add('hidden');
+      document.getElementById('voice-join-btn')?.classList.remove('hidden');
+      renderVoiceRoster();
     }
 
     const voiceJoinBtn = document.getElementById('voice-join-btn');
@@ -2254,11 +2470,19 @@
         if (!localStream) return;
         micMuted = !micMuted;
         localStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
+        if (micMuted && lastSpeakingSent) {
+          lastSpeakingSent = false;
+          socket.emit('voiceSpeaking', { speaking: false });
+        }
         voiceMicBtn.className = micMuted ? 'secondary' : 'success';
         voiceMicBtn.innerHTML = micMuted ? '🔇 Muted' : '<span class="voice-live-dot"></span> Mic On';
       };
     }
 
+    socket.on('voiceRoster', (list) => {
+      voiceRosterData = Array.isArray(list) ? list : [];
+      renderVoiceRoster();
+    });
     socket.on('voiceExistingPeers', (peers) => {
       if (inVoice) peers.forEach(peerId => createPeerConnection(peerId, true));
     });
