@@ -3426,18 +3426,27 @@
       const MOBILE_THEME_LABELS = { green: "🎨", blue: "🎨", wood: "🎨" };
       const DESKTOP_THEME_LABELS = { green: "🎨 Green", blue: "🎨 Blue", wood: "🎨 Wood" };
 
-      function syncThemeSelectLabels() {
+      function setThemeLabels(expanded) {
         const s = document.getElementById("theme-select");
         if (!s) return;
         const isMobile = window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
-        const map = isMobile ? MOBILE_THEME_LABELS : DESKTOP_THEME_LABELS;
+        const map = (!isMobile || expanded) ? DESKTOP_THEME_LABELS : MOBILE_THEME_LABELS;
         Array.from(s.options).forEach(opt => {
           if (map[opt.value]) opt.textContent = map[opt.value];
         });
       }
 
-      syncThemeSelectLabels();
-      window.addEventListener("resize", syncThemeSelectLabels);
+      setThemeLabels(false);
+      window.addEventListener("resize", () => setThemeLabels(false));
+      const themeDrop = document.getElementById("theme-select");
+      if (themeDrop) {
+        ["pointerdown", "touchstart", "focus"].forEach(ev => {
+          themeDrop.addEventListener(ev, () => setThemeLabels(true));
+        });
+        ["change", "blur"].forEach(ev => {
+          themeDrop.addEventListener(ev, () => setTimeout(() => setThemeLabels(false), 50));
+        });
+      }
 
       const sel = document.getElementById("theme-select");
       if (sel) {
