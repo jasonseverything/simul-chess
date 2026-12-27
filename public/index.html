@@ -2703,7 +2703,7 @@
       latestState = state;
 
       const activeProName = state.proName || 'THE PRO';
-      document.getElementById('player-counter').textContent = `${state.boards.length} / ${state.maxBoards}`;
+      (() => { const _e = document.getElementById('player-counter'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards}`; })();
 
       if (role && state.matchStarted) {
         state.boards.forEach(b => {
@@ -2727,14 +2727,14 @@
           spotEl.classList.remove('hidden');
           const sMat = calcMaterial(spotBoard.fen);
           const isWhiteBottom = spotlightOrientation === 'white';
-          document.getElementById('spot-top-name').textContent = isWhiteBottom ? `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)` : `${activeProName} (White)`;
-          document.getElementById('spot-bot-name').textContent = isWhiteBottom ? `${activeProName} (White)` : `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)`;
-          document.getElementById('spot-top-mat').innerHTML = isWhiteBottom ? sMat.bHtml : sMat.wHtml;
-          document.getElementById('spot-bot-mat').innerHTML = isWhiteBottom ? sMat.wHtml : sMat.bHtml;
+          (() => { const _e = document.getElementById('spot-top-name'); if (_e) _e.textContent = isWhiteBottom ? `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)` : `${activeProName} (White)`; })();
+          (() => { const _e = document.getElementById('spot-bot-name'); if (_e) _e.textContent = isWhiteBottom ? `${activeProName} (White)` : `#${spotBoard.id + 1} ${spotBoard.challengerName} (Black)`; })();
+          (() => { const _e = document.getElementById('spot-top-mat'); if (_e) _e.innerHTML = isWhiteBottom ? sMat.bHtml : sMat.wHtml; })();
+          (() => { const _e = document.getElementById('spot-bot-mat'); if (_e) _e.innerHTML = isWhiteBottom ? sMat.wHtml : sMat.bHtml; })();
           updateClockStyle(document.getElementById('spot-top-clock'), state.matchStarted && !spotBoard.gameOver && spotBoard.turn === (isWhiteBottom ? 'b' : 'w'), isWhiteBottom ? spotBoard.blackTime : spotBoard.whiteTime);
           updateClockStyle(document.getElementById('spot-bot-clock'), state.matchStarted && !spotBoard.gameOver && spotBoard.turn === (isWhiteBottom ? 'w' : 'b'), isWhiteBottom ? spotBoard.whiteTime : spotBoard.blackTime);
-          document.getElementById('spot-gameover').classList.toggle('hidden', !spotBoard.gameOver);
-          document.getElementById('spot-gameover-text').textContent = spotBoard.status;
+          document.getElementById('spot-gameover')?.classList.toggle('hidden', !spotBoard.gameOver);
+          (() => { const _e = document.getElementById('spot-gameover-text'); if (_e) _e.textContent = spotBoard.status; })();
           drawChessboard(document.getElementById('spot-board'), spotBoard, spotlightOrientation, false);
           requestStockfishEval(spotBoard, isWhiteBottom);
         }
@@ -2750,11 +2750,11 @@
         joinBtn.disabled = locked;
         joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
 
-        document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`;
+        (() => { const _e = document.getElementById('lobby-seat-count'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`; })();
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
         const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : (initMins <= 15 ? 'RAPID' : 'CLASSICAL'));
-        document.getElementById('lobby-live-text').textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `LOBBY OPEN • ${initMins}:00 ${modeLabel}`;
-        document.getElementById('lobby-seat-count').textContent = `${state.boards.length} / ${state.maxBoards} Active`;
+        (() => { const _e = document.getElementById('lobby-live-text'); if (_e) _e.textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `LOBBY OPEN • ${initMins}:00 ${modeLabel}`; })();
+        (() => { const _e = document.getElementById('lobby-seat-count'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards} Active`; })();
         const emptyBoardsEl = document.getElementById('lobby-empty-boards');
         if (emptyBoardsEl) emptyBoardsEl.classList.toggle('hidden', state.boards.length > 0);
         const activeSpecIds = new Set(state.boards.map(b => String(b.id)));
@@ -2763,19 +2763,19 @@
           if (!activeSpecIds.has(cid)) el.remove();
         });
 
-        document.getElementById('lobby-spectator-wrap').classList.toggle('hidden', state.boards.length === 0);
+        document.getElementById('lobby-spectator-wrap')?.classList.toggle('hidden', state.boards.length === 0);
         applyLobbySpecCols(state.boards.length);
         state.boards.forEach(b => {
           const lCard = ensureSpecCard(b.id, 'ls', lobbySpecGrid);
           const lMat = calcMaterial(b.fen);
-          document.getElementById(`ls-pro-name-${b.id}`).textContent = activeProName;
-          document.getElementById(`ls-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
-          document.getElementById(`ls-wmat-${b.id}`).innerHTML = lMat.wHtml;
-          document.getElementById(`ls-bmat-${b.id}`).innerHTML = lMat.bHtml;
+          (() => { const _e = document.getElementById(`ls-pro-name-${b.id}`); if (_e) _e.textContent = activeProName; })();
+          (() => { const _e = document.getElementById(`ls-name-${b.id}`); if (_e) _e.textContent = `#${b.id + 1} ${b.challengerName}`; })();
+          (() => { const _e = document.getElementById(`ls-wmat-${b.id}`); if (_e) _e.innerHTML = lMat.wHtml; })();
+          (() => { const _e = document.getElementById(`ls-bmat-${b.id}`); if (_e) _e.innerHTML = lMat.bHtml; })();
           updateClockStyle(document.getElementById(`ls-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
           updateClockStyle(document.getElementById(`ls-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
-          document.getElementById(`ls-gameover-${b.id}`).classList.toggle('hidden', !b.gameOver);
-          document.getElementById(`ls-gameover-text-${b.id}`).textContent = b.status;
+          document.getElementById(`ls-gameover-${b.id}`)?.classList.toggle('hidden', !b.gameOver);
+          (() => { const _e = document.getElementById(`ls-gameover-text-${b.id}`); if (_e) _e.textContent = b.status; })();
           lCard.classList.toggle('pro-turn', state.matchStarted && !b.gameOver && b.turn === 'b');
           lCard.classList.toggle('game-over', b.gameOver);
           drawChessboard(document.getElementById(`ls-board-${b.id}`), b, 'white', false);
@@ -2785,9 +2785,9 @@
       if (role === 'pro') {
         const count = state.boards.length;
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
-        document.getElementById('time-slider').value = initMins;
-        document.getElementById('time-slider').disabled = state.matchStarted;
-        document.getElementById('time-slider-val').textContent = `${initMins}m`;
+        (() => { const _e = document.getElementById('time-slider'); if (_e) _e.value = initMins; })();
+        (() => { const _e = document.getElementById('time-slider'); if (_e) _e.disabled = state.matchStarted; })();
+        (() => { const _e = document.getElementById('time-slider-val'); if (_e) _e.textContent = `${initMins}m`; })();
         timeToggleBtn.textContent = `⏱️ ${initMins}m ▾`;
         timeToggleBtn.disabled = state.matchStarted;
         if (state.matchStarted) timePopover.classList.add('hidden');
@@ -2795,10 +2795,10 @@
           btn.disabled = state.matchStarted;
           btn.classList.toggle('active-preset', parseInt(btn.dataset.mins, 10) === initMins);
         });
-        document.getElementById('start-btn').disabled = state.matchStarted || count === 0;
-        document.getElementById('pro-header-leave-wrap').classList.toggle('hidden', state.matchStarted);
-        document.getElementById('empty-pro-msg').classList.toggle('hidden', count > 0);
-        const colPref = document.getElementById('pro-cols-select').value;
+        (() => { const _e = document.getElementById('start-btn'); if (_e) _e.disabled = state.matchStarted || count === 0; })();
+        document.getElementById('pro-header-leave-wrap')?.classList.toggle('hidden', state.matchStarted);
+        document.getElementById('empty-pro-msg')?.classList.toggle('hidden', count > 0);
+        const colPref = document.getElementById('pro-cols-select')?.value;
         if (colPref !== 'auto') {
           proGrid.className = `cols-${colPref}`;
         } else {
@@ -2813,16 +2813,16 @@
         });
         state.boards.forEach(b => {
           const card = ensureProCard(b.id);
-          document.getElementById(`p-name-${b.id}`).textContent = `#${b.id + 1} ${b.challengerName}`;
+          (() => { const _e = document.getElementById(`p-name-${b.id}`); if (_e) _e.textContent = `#${b.id + 1} ${b.challengerName}`; })();
           const pMat = calcMaterial(b.fen);
-          document.getElementById(`p-bmat-${b.id}`).innerHTML = pMat.bHtml;
-          document.getElementById(`p-wmat-${b.id}`).innerHTML = pMat.wHtml;
+          (() => { const _e = document.getElementById(`p-bmat-${b.id}`); if (_e) _e.innerHTML = pMat.bHtml; })();
+          (() => { const _e = document.getElementById(`p-wmat-${b.id}`); if (_e) _e.innerHTML = pMat.wHtml; })();
           updateClockStyle(document.getElementById(`p-bclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
           updateClockStyle(document.getElementById(`p-wclock-${b.id}`), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
-          document.getElementById(`p-status-${b.id}`).textContent = premoves[b.id] ? 'Premove queued!' : b.status;
+          (() => { const _e = document.getElementById(`p-status-${b.id}`); if (_e) _e.textContent = premoves[b.id] ? 'Premove queued!' : b.status; })();
 
-          document.getElementById(`p-gameover-${b.id}`).classList.toggle('hidden', !b.gameOver);
-          document.getElementById(`p-gameover-text-${b.id}`).textContent = b.status;
+          document.getElementById(`p-gameover-${b.id}`)?.classList.toggle('hidden', !b.gameOver);
+          (() => { const _e = document.getElementById(`p-gameover-text-${b.id}`); if (_e) _e.textContent = b.status; })();
           renderPromoOverlay(document.getElementById(`p-promo-${b.id}`), b);
 
           const isProMove = state.matchStarted && !b.gameOver && b.turn === 'w';
@@ -2832,7 +2832,7 @@
           card.classList.toggle('game-over', b.gameOver);
 
           updateDrawButton(document.getElementById(`p-draw-${b.id}`), b, 'pro');
-          document.getElementById(`p-resign-${b.id}`).disabled = !state.matchStarted || b.gameOver;
+          (() => { const _e = document.getElementById(`p-resign-${b.id}`); if (_e) _e.disabled = !state.matchStarted || b.gameOver; })();
 
           drawChessboard(document.getElementById(`board-${b.id}`), b, 'white', true);
         });
@@ -2842,16 +2842,16 @@
       if (role === 'challenger' && myBoardId !== null && myBoardObj) {
         const b = myBoardObj;
         const cMat = calcMaterial(b.fen);
-        document.getElementById('c-white-mat').innerHTML = cMat.wHtml;
-        document.getElementById('c-black-mat').innerHTML = cMat.bHtml;
-        document.getElementById('c-white-name').textContent = `${activeProName} (White)`;
+        (() => { const _e = document.getElementById('c-white-mat'); if (_e) _e.innerHTML = cMat.wHtml; })();
+        (() => { const _e = document.getElementById('c-black-mat'); if (_e) _e.innerHTML = cMat.bHtml; })();
+        (() => { const _e = document.getElementById('c-white-name'); if (_e) _e.textContent = `${activeProName} (White)`; })();
         updateClockStyle(document.getElementById('c-white-clock'), state.matchStarted && !b.gameOver && b.turn === 'w', b.whiteTime);
         updateClockStyle(document.getElementById('c-black-clock'), state.matchStarted && !b.gameOver && b.turn === 'b', b.blackTime);
-        document.getElementById('c-black-name').textContent = `#${b.id + 1} ${b.challengerName} (Black)`;
-        document.getElementById('c-status').textContent = b.gameOver ? b.status : (!state.matchStarted ? `Waiting for ${activeProName} to start clocks...` : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : `Waiting for ${activeProName}...`)));
+        (() => { const _e = document.getElementById('c-black-name'); if (_e) _e.textContent = `#${b.id + 1} ${b.challengerName} (Black)`; })();
+        (() => { const _e = document.getElementById('c-status'); if (_e) _e.textContent = b.gameOver ? b.status : (!state.matchStarted ? `Waiting for ${activeProName} to start clocks...` : (premoves[myBoardId] ? 'Premove queued! (Right-click or tap square to cancel)' : (b.turn === 'b' ? 'YOUR TURN!' : `Waiting for ${activeProName}...`))); })();
 
-        document.getElementById('c-gameover').classList.toggle('hidden', !b.gameOver);
-        document.getElementById('c-gameover-text').textContent = b.gameOver ? `${b.status} • Returning to Spectator View...` : b.status;
+        document.getElementById('c-gameover')?.classList.toggle('hidden', !b.gameOver);
+        (() => { const _e = document.getElementById('c-gameover-text'); if (_e) _e.textContent = b.gameOver ? `${b.status} • Returning to Spectator View...` : b.status; })();
         if (b.gameOver && !returnToLobbyTimer) {
           returnToLobbyTimer = setTimeout(() => {
             returnToLobbyTimer = null;
@@ -2861,10 +2861,10 @@
             premoves = {};
             selectedSquares = {};
             pendingPromotions = {};
-            document.getElementById('challenger-view').classList.add('hidden');
-      document.getElementById('challenger-header-controls').classList.add('hidden');
-      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
-            document.getElementById('lobby').classList.remove('hidden');
+            document.getElementById('challenger-view')?.classList.add('hidden');
+      document.getElementById('challenger-header-controls')?.classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap')?.classList.add('hidden');
+            document.getElementById('lobby')?.classList.remove('hidden');
       document.body.classList.remove('in-game');
       mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
             const bg = document.getElementById('lobby-bg');
@@ -2875,21 +2875,21 @@
         renderPromoOverlay(document.getElementById('c-promo'), b);
 
         updateDrawButton(document.getElementById('c-draw-btn'), b, 'challenger');
-        document.getElementById('c-resign-btn').disabled = !state.matchStarted || b.gameOver;
-        document.getElementById('challenger-header-controls').classList.toggle('hidden', state.matchStarted);
+        (() => { const _e = document.getElementById('c-resign-btn'); if (_e) _e.disabled = !state.matchStarted || b.gameOver; })();
+        document.getElementById('challenger-header-controls')?.classList.toggle('hidden', state.matchStarted);
 
         drawChessboard(document.getElementById('challenger-board'), b, 'black', true);
 
         const otherBoards = state.boards.filter(other => other.id !== myBoardId);
-        document.getElementById('spectator-section').classList.toggle('hidden', challengerFocused || otherBoards.length === 0);
+        document.getElementById('spectator-section')?.classList.toggle('hidden', challengerFocused || otherBoards.length === 0);
         otherBoards.forEach(other => {
           const sCard = ensureSpecCard(other.id, 's', specGrid);
-          document.getElementById(`s-pro-name-${other.id}`).textContent = activeProName;
-          document.getElementById(`s-name-${other.id}`).textContent = `#${other.id + 1} ${other.challengerName}`;
+          (() => { const _e = document.getElementById(`s-pro-name-${other.id}`); if (_e) _e.textContent = activeProName; })();
+          (() => { const _e = document.getElementById(`s-name-${other.id}`); if (_e) _e.textContent = `#${other.id + 1} ${other.challengerName}`; })();
           updateClockStyle(document.getElementById(`s-wclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'w', other.whiteTime);
           updateClockStyle(document.getElementById(`s-bclock-${other.id}`), state.matchStarted && !other.gameOver && other.turn === 'b', other.blackTime);
-          document.getElementById(`s-gameover-${other.id}`).classList.toggle('hidden', !other.gameOver);
-          document.getElementById(`s-gameover-text-${other.id}`).textContent = other.status;
+          document.getElementById(`s-gameover-${other.id}`)?.classList.toggle('hidden', !other.gameOver);
+          (() => { const _e = document.getElementById(`s-gameover-text-${other.id}`); if (_e) _e.textContent = other.status; })();
           sCard.classList.toggle('pro-turn', state.matchStarted && !other.gameOver && other.turn === 'b');
           sCard.classList.toggle('game-over', other.gameOver);
           drawChessboard(document.getElementById(`s-board-${other.id}`), other, 'black', false);
@@ -2932,15 +2932,15 @@
       const pg = document.getElementById('pro-grid'); if (pg) pg.innerHTML = '';
       const sg = document.getElementById('spectator-grid'); if (sg) sg.innerHTML = '';
       const lsg = document.getElementById('lobby-spectator-grid'); if (lsg) lsg.innerHTML = '';
-      document.getElementById('pro-grid').classList.add('hidden');
-      document.getElementById('pro-controls').classList.add('hidden');
-      document.getElementById('empty-pro-msg').classList.add('hidden');
-      document.getElementById('challenger-view').classList.add('hidden');
-      document.getElementById('challenger-header-controls').classList.add('hidden');
-      document.getElementById('pro-header-leave-wrap').classList.add('hidden');
-      document.getElementById('challenger-main').classList.remove('focused-mode');
-      document.getElementById('c-focus-btn').textContent = '⤢ Focus';
-      document.getElementById('lobby').classList.remove('hidden');
+      document.getElementById('pro-grid')?.classList.add('hidden');
+      document.getElementById('pro-controls')?.classList.add('hidden');
+      document.getElementById('empty-pro-msg')?.classList.add('hidden');
+      document.getElementById('challenger-view')?.classList.add('hidden');
+      document.getElementById('challenger-header-controls')?.classList.add('hidden');
+      document.getElementById('pro-header-leave-wrap')?.classList.add('hidden');
+      document.getElementById('challenger-main')?.classList.remove('focused-mode');
+      (() => { const _e = document.getElementById('c-focus-btn'); if (_e) _e.textContent = '⤢ Focus'; })();
+      document.getElementById('lobby')?.classList.remove('hidden');
       document.body.classList.remove('in-game');
       mobileArrowMode = false; mobileArrowStart = null; updateMobileArrowBtnUI();
       const bg = document.getElementById('lobby-bg');
