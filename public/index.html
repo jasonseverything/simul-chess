@@ -1286,8 +1286,10 @@
       updateLobbyTicker(state);
       if (latestState && state.boards.length === latestState.boards.length) {
         let soundToPlay = null;
-        state.boards.forEach((b, idx) => {
-          const prev = latestState.boards[idx];
+        state.boards.forEach((b) => {
+          if (role === 'challenger' && b.id !== myBoardId) return;
+          if (!role && spotlightBoardId !== null && b.id !== spotlightBoardId) return;
+          const prev = latestState.boards.find(x => x.id === b.id);
           if (!prev) return;
           if (!prev.gameOver && b.gameOver) soundToPlay = 'gameover';
           else if (b.fen !== prev.fen && !playedSignatures.has(`${b.id}:${b.fen}`)) {
