@@ -438,6 +438,23 @@
       opacity: 0 !important;
       visibility: hidden !important;
     }
+    #challenger-main.focused-mode {
+      max-width: 660px;
+      padding: 18px;
+      border-color: #3b82f6;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 40px rgba(59, 130, 246, 0.2);
+    }
+    #challenger-main.focused-mode .board-stage {
+      max-width: 620px;
+    }
+    #challenger-main.focused-mode .card-header,
+    #challenger-main.focused-mode .card-footer {
+      font-size: 16px;
+    }
+    #challenger-main.focused-mode .clock {
+      font-size: 17px;
+      padding: 4px 10px;
+    }
     .hidden { display: none !important; }
     @media (max-width: 640px) {
       body { padding: 8px; }
@@ -640,7 +657,7 @@
 
   <div id="challenger-view" class="hidden">
     <div id="challenger-main">
-      <div class="card-header"><span class="player-label"><span id="c-white-name">THE PRO (White)</span><span id="c-white-mat" class="mat-bar"></span></span><span id="c-white-clock" class="clock">05:00</span></div>
+      <div class="card-header"><span class="player-label"><span id="c-white-name">THE PRO (White)</span><span id="c-white-mat" class="mat-bar"></span></span><div style="display:flex; align-items:center; gap:6px; flex-shrink:0;"><button type="button" id="c-focus-btn" class="secondary" style="padding:4px 9px; font-size:11px;" title="Zoom Board">⤢ Focus</button><span id="c-white-clock" class="clock">05:00</span></div></div>
       <div class="board-stage">
         <div id="challenger-board" class="chess-grid"></div>
         <div id="c-gameover" class="gameover-banner hidden"><div id="c-gameover-text" class="gameover-pill"></div></div>
@@ -663,7 +680,7 @@
   <script>
     const socket = io();
     let playedSignatures = new Set();
-    let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null;
+    let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null, challengerFocused = false;
     let selectedSquares = {}, premoves = {}, renderedFens = {}, lastAnimatedFen = {}, activeDrag = null, skipGlideMove = {};
     let pendingPromotions = {};
 
@@ -1129,7 +1146,7 @@
     });
 
     socket.on('kickedToLobby', () => {
-      role = null; myBoardId = null; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
+      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {};
       document.getElementById('challenger-view').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       const bg = document.getElementById('lobby-bg');
@@ -1193,7 +1210,7 @@
 
     socket.on('forceLobby', () => {
       if (returnToLobbyTimer) { clearTimeout(returnToLobbyTimer); returnToLobbyTimer = null; }
-      role = null; myBoardId = null; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
+      role = null; myBoardId = null; challengerFocused = false; document.getElementById('challenger-main').classList.remove('focused-mode'); document.getElementById('c-focus-btn').textContent = '⤢ Focus'; renderedFens = {}; lastAnimatedFen = {}; premoves = {}; selectedSquares = {}; pendingPromotions = {}; playedSignatures.clear();
       proGrid.innerHTML = ''; specGrid.innerHTML = ''; lobbySpecGrid.innerHTML = '';
       document.getElementById('pro-grid').classList.add('hidden');
       document.getElementById('pro-controls').classList.add('hidden');
@@ -1229,6 +1246,16 @@
     });
     document.getElementById('time-slider').oninput = (e) => {
       emitTimeChange(e.target.value);
+    };
+
+    document.getElementById('c-focus-btn').onclick = () => {
+      challengerFocused = !challengerFocused;
+      const mainEl = document.getElementById('challenger-main');
+      const btnEl = document.getElementById('c-focus-btn');
+      mainEl.classList.toggle('focused-mode', challengerFocused);
+      btnEl.textContent = challengerFocused ? '⤡ Show All' : '⤢ Focus';
+      btnEl.classList.toggle('active-preset', challengerFocused);
+      if (latestState) renderState(latestState);
     };
 
     document.getElementById('start-btn').onclick = () => socket.emit('startMatch');
@@ -1482,7 +1509,7 @@
         drawChessboard(document.getElementById('challenger-board'), b, 'black', true);
 
         const otherBoards = state.boards.filter(other => other.id !== myBoardId);
-        document.getElementById('spectator-section').classList.toggle('hidden', otherBoards.length === 0);
+        document.getElementById('spectator-section').classList.toggle('hidden', challengerFocused || otherBoards.length === 0);
         otherBoards.forEach(other => {
           const sCard = ensureSpecCard(other.id, 's', specGrid);
           document.getElementById(`s-pro-name-${other.id}`).textContent = activeProName;
