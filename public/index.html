@@ -799,15 +799,20 @@
         overflow: hidden;
       }
       #lobby {
-        height: calc(100dvh - 102px);
+        height: calc(100dvh - 96px);
         min-height: 0;
+        margin-top: 10px;
         margin-bottom: 0;
+        padding: 18px 22px 14px 22px;
         display: flex;
         flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
       }
       .lobby-split {
-        flex: 1;
+        flex: 1 1 auto;
         min-height: 0;
+        overflow: hidden;
       }
       .lobby-left {
         height: 100%;
@@ -1382,7 +1387,7 @@
       </div>
     </div>
 
-    <div class="lobby-ticker" style="margin-top: 16px;">
+    <div class="lobby-ticker" style="margin-top: 0; flex-shrink: 0;">
       <span class="ticker-tag">LIVE</span>
       <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
     </div>
@@ -2069,12 +2074,12 @@
         card.className = 'board-card';
         card.id = `${prefix}-card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span class="player-label"><span id="${prefix}-pro-name-${id}">PRO</span><span id="${prefix}-wmat-${id}" class="mat-bar"></span></span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span class="player-label"><span id="${prefix}-name-${id}"></span><span id="${prefix}-bmat-${id}" class="mat-bar"></span></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div>
           <div class="board-stage">
             <div id="${prefix}-board-${id}" class="chess-grid"></div>
             <div id="${prefix}-gameover-${id}" class="gameover-banner hidden"><div id="${prefix}-gameover-text-${id}" class="gameover-pill"></div></div>
           </div>
-          <div class="card-footer"><span class="player-label"><span id="${prefix}-name-${id}"></span><span id="${prefix}-bmat-${id}" class="mat-bar"></span></span><span id="${prefix}-bclock-${id}" class="clock">05:00</span></div>
+          <div class="card-footer"><span class="player-label"><span id="${prefix}-pro-name-${id}">PRO</span><span id="${prefix}-wmat-${id}" class="mat-bar"></span></span><span id="${prefix}-wclock-${id}" class="clock">05:00</span></div>
         `;
         card.style.cursor = 'pointer';
         card.onclick = () => {
