@@ -1480,6 +1480,7 @@
     }
     #party-hub .perk-chip { justify-content: center; text-align: center; width: 100%; box-sizing: border-box; }
     #pro-roster-btn.hidden { display: none !important; }
+    #board-count.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -3565,6 +3566,9 @@
     }
 
     function renderState(state) {
+      const __hubEl = document.getElementById('party-hub');
+      const __bcEl = document.getElementById('board-count');
+      if (__bcEl) __bcEl.classList.toggle('hidden', Boolean(__hubEl && !__hubEl.classList.contains('hidden')));
       updateLobbyTicker(state);
       if (latestState && state.boards.length === latestState.boards.length) {
         let soundToPlay = null;

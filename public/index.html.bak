@@ -4175,6 +4175,8 @@
         const lobby = document.getElementById("lobby");
         if (hub) hub.classList.add("hidden");
         if (lobby) lobby.classList.remove("hidden");
+        const bc = document.getElementById("board-count");
+        if (bc) bc.classList.remove("hidden");
         const pill = document.getElementById("current-room-pill");
         if (pill) pill.textContent = `${isPublic ? "🌐" : "🔒"} ${code}`;
         if (typeof switchChatTab === "function") switchChatTab("room");
@@ -4190,6 +4192,8 @@
         const hub = document.getElementById("party-hub");
         if (lobby) lobby.classList.add("hidden");
         if (hub) hub.classList.remove("hidden");
+        const bc = document.getElementById("board-count");
+        if (bc) bc.classList.add("hidden");
         if (typeof switchChatTab === "function") switchChatTab("global");
         try {
           window.history.replaceState({}, "", "/");
