@@ -8,6 +8,7 @@ const server = http.createServer(app);
 const io = new Server(server, { transports: ['websocket', 'polling'], pingInterval: 10000, pingTimeout: 5000, perMessageDeflate: false });
 
 app.use(express.static('public'));
+app.get('/health', (req, res) => res.status(200).send('ok'));
 
 const MAX_BOARDS = 15;
 const CHAT_TTL_MS = 5 * 60 * 1000;
