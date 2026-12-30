@@ -294,7 +294,7 @@ setInterval(() => {
 
 io.on('connection', (socket) => {
   socket.emit('publicRoomsList', getPublicRoomsDirectory());
-  socket.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 1, roomCount: rooms.size, tickerMsg: null });
+  io.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 1, roomCount: rooms.size, tickerMsg: null });
   const connCutoff = Date.now() - CHAT_TTL_MS;
   globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > connCutoff);
   socket.emit('globalChatHistory', globalChatHistory);
@@ -660,6 +660,9 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     chatCooldowns.delete(socket.id);
     leaveCurrentRoom(socket);
+    setImmediate(() => {
+      io.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 0, roomCount: rooms.size, tickerMsg: null });
+    });
   });
 });
 

@@ -1479,6 +1479,7 @@
       filter: drop-shadow(0 0 9px rgba(96, 165, 250, 0.85)) drop-shadow(0 0 2px rgba(226, 232, 240, 0.9));
     }
     #party-hub .perk-chip { justify-content: center; text-align: center; width: 100%; box-sizing: border-box; }
+    #pro-roster-btn.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -2286,12 +2287,13 @@
 
     function drawChessboard(container, boardData, orientation, interactive = true) {
       const cacheKey = interactive ? boardData.id : `${container.id}-${boardData.id}`;
+      const allowDraw = true;
       const selected = interactive ? (selectedSquares[boardData.id] || '') : '';
       const pm = interactive ? premoves[boardData.id] : null;
       const pmKey = pm ? `${pm.from}-${pm.to}` : '';
       const lastMoveKey = boardData.lastMove ? `${boardData.lastMove.from}-${boardData.lastMove.to}` : '';
       const checkKey = boardData.checkedSquare || '';
-      const ann = interactive ? getAnnotations(boardData.id) : { arrows: [], highlights: [] };
+      const ann = allowDraw ? getAnnotations(boardData.id) : { arrows: [], highlights: [] };
       const annKey = `${ann.arrows.join(',')};${ann.highlights.join(',')};${mobileArrowStart || ''}`;
       const stateKey = `${orientation}|${boardData.fen}|${selected}|${pmKey}|${lastMoveKey}|${checkKey}|${annKey}`;
       if (renderedFens[cacheKey] === stateKey && container && container.children.length >= 64) return;
@@ -2305,7 +2307,7 @@
       const isMyTurn = interactive && ((role === 'pro' && boardData.turn === 'w') || (role === 'challenger' && boardData.turn === 'b'));
       const legalTargets = (isMyTurn && selected && boardData.legalMoves && boardData.legalMoves[selected]) ? boardData.legalMoves[selected] : [];
 
-      if (interactive) {
+      if (allowDraw) {
         container.oncontextmenu = (e) => e.preventDefault();
       }
 
@@ -2397,13 +2399,40 @@
                 };
               }
             };
+          } else {
+            sqDiv.onpointerdown = (e) => {
+              const liveBoard = (latestState && latestState.boards.find(x => x.id === boardData.id)) || boardData;
+              if (e.pointerType === 'mouse' && e.button === 2) {
+                e.preventDefault();
+                rmbDrag = { boardId: liveBoard.id, fromSq: sqName };
+                return;
+              }
+              if (e.pointerType === 'mouse' && e.button === 0) {
+                clearAnnotations(liveBoard.id);
+                return;
+              }
+              if (mobileArrowMode) {
+                e.preventDefault();
+                if (!mobileArrowStart) {
+                  mobileArrowStart = sqName;
+                } else {
+                  const startSq = mobileArrowStart;
+                  mobileArrowStart = null;
+                  if (startSq !== sqName) {
+                    toggleArrowAnnotation(liveBoard.id, startSq, sqName, false);
+                  }
+                }
+              } else {
+                clearAnnotations(liveBoard.id);
+              }
+            };
           }
 
           container.appendChild(sqDiv);
         });
       });
 
-      if (interactive && ann.arrows.length > 0) {
+      if (allowDraw && ann.arrows.length > 0) {
         const arrowSvg = buildArrowsSvg(ann.arrows, files, ranks);
         if (arrowSvg) container.appendChild(arrowSvg);
       }
@@ -3969,6 +3998,21 @@
         });
       }
       hydrateSvgPieces(document);
+
+      
+      let nameSyncTimer = null;
+      const arenaPlayerNameInp = document.getElementById("player-name");
+      if (arenaPlayerNameInp) {
+        arenaPlayerNameInp.addEventListener("input", () => {
+          if (nameSyncTimer) clearTimeout(nameSyncTimer);
+          nameSyncTimer = setTimeout(() => {
+            const val = arenaPlayerNameInp.value.trim();
+            if (val && activeRoomCode) {
+              socket.emit("setMemberName", { name: val });
+            }
+          }, 300);
+        });
+      }
 
       const hubNameInput = document.getElementById("hub-player-name");
       const arenaNameInput = document.getElementById("player-name");
