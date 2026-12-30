@@ -1586,6 +1586,7 @@
             <span class="perk-chip" style="display:inline-flex; align-items:center; gap:5px;"><span class="hub-svg-piece" data-piece="K" style="width:14px; height:14px; display:inline-flex;"></span> 1 Pro vs. Room</span>
             <span class="perk-chip">⚡ Live Premoves</span>
             <span class="perk-chip">🎙️ Voice &amp; Chat</span>
+            <span class="perk-chip">📊 Live Eval Bar</span>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:5px;">
