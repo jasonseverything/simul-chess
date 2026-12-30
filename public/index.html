@@ -1745,6 +1745,7 @@
     <div id="global-chat-messages" class="hidden" style="flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
       <div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Global Chat (no pop-ups)!</div>
     </div>
+    <div id="chat-rate-warn" class="hidden" style="padding:4px 10px; font-size:11px; font-weight:700; color:#fbbf24; background:rgba(245,158,11,0.14); border-top:1px solid rgba(245,158,11,0.3); text-align:center;"></div>
     <form id="chat-form" class="chat-form">
       <input type="text" id="chat-input" placeholder="Message Room Chat..." maxlength="140" autocomplete="off" /><span id="chat-char-count" style="font-size:10px; color:#64748b; align-self:center; min-width:34px; text-align:right; font-family:monospace;">0/140</span>
       <button type="submit" class="success">Send</button>
@@ -2342,7 +2343,7 @@
         card.className = 'board-card';
         card.id = `card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span class="player-label"><button class="kick-btn" onclick="triggerKick(${id})" title="Kick / Free Seat">✕</button><span id="p-name-${id}"></span><span id="p-bmat-${id}" class="mat-bar"></span></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span class="player-label"><button class="kick-btn" onclick="triggerKick(${id})" title="Kick / Free Seat">✕</button><span id="p-name-${id}"></span><span id="p-bmat-${id}" class="mat-bar"></span></span><div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;"><button type="button" id="p-kick-${id}" class="danger" style="padding:3px 7px; font-size:11px;" title="Kick Challenger">🚫 Kick</button><span id="p-bclock-${id}" class="clock">05:00</span></div></div>
           <div class="board-stage">
             <div id="board-${id}" class="chess-grid"></div>
             <div id="p-gameover-${id}" class="gameover-banner hidden"><div id="p-gameover-text-${id}" class="gameover-pill"></div></div>
@@ -2356,6 +2357,8 @@
         `;
         proGrid.appendChild(card);
       }
+      const kickBtn = card.querySelector(`#p-kick-${id}`);
+      if (kickBtn) kickBtn.onclick = () => socket.emit('kickBoard', { boardId: id });
       return card;
     }
 
@@ -4084,6 +4087,26 @@
       if (urlRoom) {
         socket.emit("joinRoomByCode", { code: urlRoom });
       }
+    })();
+  </script>
+
+  <script id="anti-grief-script">
+    (function () {
+      let warnTimer = null;
+      socket.on("chatRateLimited", ({ message }) => {
+        const el = document.getElementById("chat-rate-warn");
+        if (!el) return;
+        el.textContent = message || "Slow down!";
+        el.classList.remove("hidden");
+        if (warnTimer) clearTimeout(warnTimer);
+        warnTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+      });
+
+      socket.on("kickedToLobby", () => {
+        if (typeof returnSelfToLobby === "function") returnSelfToLobby();
+        const ticker = document.getElementById("ticker-text");
+        if (ticker) ticker.textContent = "🚫 You were removed from the match by the host.";
+      });
     })();
   </script>
 </body>

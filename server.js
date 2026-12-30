@@ -16,6 +16,7 @@ let globalChatHistory = [];
 
 const rooms = new Map(); // code -> room object
 const socketRoomMap = new Map(); // socket.id -> room code
+const chatCooldowns = new Map(); // socket.id -> { lastTs, lastText }
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -388,6 +389,17 @@ io.on('connection', (socket) => {
   socket.on('chatMessage', ({ text, sender, roleTag, channel } = {}) => {
     const cleanText = String(text || '').trim().slice(0, 140);
     if (!cleanText) return;
+    const now = Date.now();
+    const prev = chatCooldowns.get(socket.id);
+    if (prev && now - prev.lastTs < 1200) {
+      socket.emit('chatRateLimited', { message: 'Slow down — wait 1s between messages.' });
+      return;
+    }
+    if (prev && prev.lastText === cleanText && now - prev.lastTs < 4000) {
+      socket.emit('chatRateLimited', { message: 'Duplicate message blocked.' });
+      return;
+    }
+    chatCooldowns.set(socket.id, { lastTs: now, lastText: cleanText });
     const cleanSender = String(sender || '').trim().slice(0, 18);
     if (!cleanSender || cleanSender.toLowerCase() === 'spectator') return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
@@ -495,6 +507,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    chatCooldowns.delete(socket.id);
     leaveCurrentRoom(socket);
   });
 });

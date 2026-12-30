@@ -2490,7 +2490,7 @@
       if (inp) {
         inp.placeholder = activeChatChannel === 'global'
           ? 'Message Global Chat...'
-          : (isInsideArenaRoom() ? 'Message Room Chat...' : 'Enter an Arena to use Room Chat...');
+          : (isInsideArenaRoom() ? 'Message Room Chat...' : 'Enter an Arena...');
       }
       if (activeChatChannel === 'room') {
         unreadChatCount = 0;
