@@ -222,6 +222,25 @@ function enterRoom(socket, room, memberName) {
   broadcastDirectory();
 }
 
+function isNameTakenInRoom(room, candidateName, excludeSocketId) {
+  const target = String(candidateName || '').trim().toLowerCase();
+  if (!target) return false;
+  if (room.proSocketId && room.proSocketId !== excludeSocketId) {
+    if (String(room.proName || '').trim().toLowerCase() === target) return true;
+  }
+  for (const b of room.boards) {
+    if (b.challengerSocketId !== excludeSocketId) {
+      if (String(b.challengerName || '').trim().toLowerCase() === target) return true;
+    }
+  }
+  for (const [cid, mName] of room.memberNames.entries()) {
+    if (cid !== excludeSocketId && room.clients.has(cid)) {
+      if (String(mName || '').trim().toLowerCase() === target) return true;
+    }
+  }
+  return false;
+}
+
 function getSocketRoom(socket) {
   const code = socketRoomMap.get(socket.id);
   return code ? rooms.get(code) : null;
@@ -290,6 +309,10 @@ io.on('connection', (socket) => {
       socket.emit('roomError', { message: `Party "${cleanCode || '?'}" not found or expired.` });
       return;
     }
+    if (name && isNameTakenInRoom(room, name, socket.id)) {
+      socket.emit('roomError', { message: `The name "${String(name).trim()}" is already taken in this arena.` });
+      return;
+    }
     enterRoom(socket, room, name);
   });
 
@@ -297,10 +320,14 @@ io.on('connection', (socket) => {
     const room = getSocketRoom(socket);
     if (!room) return;
     const clean = String(name || '').trim().slice(0, 18);
-    if (clean) {
-      room.memberNames.set(socket.id, clean);
-      io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    if (!clean) return;
+    if (isNameTakenInRoom(room, clean, socket.id)) {
+      leaveCurrentRoom(socket);
+      socket.emit('roomError', { message: `The name "${clean}" is already taken in this arena.` });
+      return;
     }
+    room.memberNames.set(socket.id, clean);
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   });
 
   socket.on('kickMember', ({ targetId } = {}) => {
@@ -361,9 +388,15 @@ io.on('connection', (socket) => {
     const room = getSocketRoom(socket);
     if (!room || room.proSocketId !== null) return;
     const raw = data && data.name ? String(data.name) : '';
-    if (!raw.trim()) return;
+    const clean = raw.trim().slice(0, 15);
+    if (!clean) return;
+    if (isNameTakenInRoom(room, clean, socket.id)) {
+      socket.emit('nameTakenInRoom', { message: `The name "${clean}" is already taken in this arena.` });
+      return;
+    }
+    room.memberNames.set(socket.id, clean);
     room.proSocketId = socket.id;
-    room.proName = raw.trim().slice(0, 15);
+    room.proName = clean;
     socket.emit('joinedPro');
     io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
     broadcastDirectory();
@@ -374,6 +407,11 @@ io.on('connection', (socket) => {
     if (!room || room.matchStarted || room.boards.length >= MAX_BOARDS) return;
     const cleanName = String(name || '').trim().slice(0, 15);
     if (!cleanName) return;
+    if (isNameTakenInRoom(room, cleanName, socket.id)) {
+      socket.emit('nameTakenInRoom', { message: `The name "${cleanName}" is already taken in this arena.` });
+      return;
+    }
+    room.memberNames.set(socket.id, cleanName);
     const boardId = room.boards.length;
     room.boards.push(createBoard(room, boardId, cleanName, socket.id));
     socket.emit('joinedBoard', { boardId });

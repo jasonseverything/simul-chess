@@ -3929,7 +3929,7 @@
             }
             return;
           }
-          socket.emit("joinRoomByCode", { code, expectedRoomId: pendingPrivateRoomId });
+          socket.emit("joinRoomByCode", { code, expectedRoomId: pendingPrivateRoomId, name: document.getElementById("hub-player-name")?.value.trim() || "" });
         };
         privateModalInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") privSubmitBtn.click();
@@ -3952,7 +3952,7 @@
           if (!requireHubName()) return;
           const code = joinCodeInput.value.trim().toUpperCase();
           if (!code) return showHubError("Enter a 6-character arena code.");
-          socket.emit("joinRoomByCode", { code });
+          socket.emit("joinRoomByCode", { code, name: document.getElementById("hub-player-name")?.value.trim() || "" });
         };
         joinCodeInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") joinCodeBtn.click();
@@ -4023,11 +4023,12 @@
       });
 
       socket.on("roomError", ({ message }) => {
-        if (pendingPrivateRoomId && privateModalErr) {
+        if (pendingPrivateRoomId && privateModalErr && !(message && message.includes("already taken"))) {
           privateModalErr.textContent = message || "Invalid code.";
           privateModalErr.classList.remove("hidden");
           return;
         }
+        closePrivateModal();
         showHubError(message || "Could not join arena.");
         const hub = document.getElementById("party-hub");
         const lobby = document.getElementById("lobby");
@@ -4074,7 +4075,7 @@
           const handleEnter = () => {
             if (!requireHubName()) return;
             if (r.isPublic) {
-              socket.emit("joinRoomByCode", { code: r.code });
+              socket.emit("joinRoomByCode", { code: r.code, name: document.getElementById("hub-player-name")?.value.trim() || "" });
             } else {
               openPrivateModal(r);
             }
@@ -4265,6 +4266,19 @@
         if (chatDrawerEl && chatDrawerEl.classList.contains("hidden")) {
           chatDrawerEl.classList.remove("hidden");
         }
+      });
+
+      socket.on("nameTakenInRoom", ({ message }) => {
+        const inp = document.getElementById("player-name");
+        if (inp) {
+          inp.classList.add("name-required-error");
+          inp.value = "";
+          inp.placeholder = "⚠️ Name taken! Enter a different name...";
+          inp.focus();
+          setTimeout(() => inp.classList.remove("name-required-error"), 2000);
+        }
+        const ticker = document.getElementById("ticker-text");
+        if (ticker) ticker.textContent = `⚠️ ${message || "That name is already taken in this arena."}`;
       });
 
       socket.on("kickedFromRoom", () => {
