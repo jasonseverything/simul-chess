@@ -1481,6 +1481,7 @@
     #party-hub .perk-chip { justify-content: center; text-align: center; width: 100%; box-sizing: border-box; }
     #pro-roster-btn.hidden { display: none !important; }
     #board-count.hidden { display: none !important; }
+    #player-counter.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -1495,7 +1496,7 @@
     <div class="brand">
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="display:inline-flex; align-items:center; gap:7px;"><span id="brand-king-icon" style="display:inline-flex; width:24px; height:24px; filter:drop-shadow(0 0 8px rgba(251, 191, 36, 0.65)) drop-shadow(0 2px 6px rgba(0,0,0,0.6));"></span><span>MULTIBOARD CHESS</span></span>
-        <span id="player-counter" class="badge">0 / 15</span>
+        <span id="player-counter" class="badge hidden">0 / 15</span>
         <span id="live-score-badge" class="score-badge hidden">PRO 0 — 0 CHALLENGERS</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
@@ -3566,6 +3567,9 @@
     }
 
     function renderState(state) {
+      const __pcHubEl = document.getElementById('party-hub');
+      const __pcCounterEl = document.getElementById('player-counter');
+      if (__pcCounterEl) __pcCounterEl.classList.toggle('hidden', Boolean(__pcHubEl && !__pcHubEl.classList.contains('hidden')));
       const __hubEl = document.getElementById('party-hub');
       const __bcEl = document.getElementById('board-count');
       if (__bcEl) __bcEl.classList.toggle('hidden', Boolean(__hubEl && !__hubEl.classList.contains('hidden')));
