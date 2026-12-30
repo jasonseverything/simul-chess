@@ -1482,6 +1482,7 @@
     #pro-roster-btn.hidden { display: none !important; }
     #board-count.hidden { display: none !important; }
     #player-counter.hidden { display: none !important; }
+    #mobile-arrow-btn.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -1517,7 +1518,7 @@
           <option value="blue">🎨 Blue</option>
           <option value="wood">🎨 Wood</option>
         </select>
-        <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
+        <button type="button" id="mobile-arrow-btn" class="secondary hidden" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
         <div id="voice-active-controls" class="voice-active-pill hidden">
@@ -4177,9 +4178,11 @@
             const hubObserverTarget = document.getElementById("party-hub");
       const pcObserverTarget = document.getElementById("player-counter");
       function syncPlayerCounterVis() {
-        if (!hubObserverTarget || !pcObserverTarget) return;
+        if (!hubObserverTarget) return;
         const inLobbyHub = !hubObserverTarget.classList.contains("hidden");
-        pcObserverTarget.classList.toggle("hidden", inLobbyHub);
+        if (pcObserverTarget) pcObserverTarget.classList.toggle("hidden", inLobbyHub);
+        const arrowBtn = document.getElementById("mobile-arrow-btn");
+        if (arrowBtn) arrowBtn.classList.toggle("hidden", inLobbyHub);
       }
       if (hubObserverTarget && typeof MutationObserver !== "undefined") {
         new MutationObserver(syncPlayerCounterVis).observe(hubObserverTarget, { attributes: true, attributeFilter: ["class"] });
