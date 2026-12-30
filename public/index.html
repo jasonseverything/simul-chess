@@ -1427,12 +1427,12 @@
     <div class="hub-grid">
       <div class="hub-card">
         <div class="live-pill"><span class="live-dot"></span><span>MULTI-PARTY ARENA</span></div>
-        <h1 class="arena-title" style="font-size:26px; margin:0;">Host or Join a Simul Party.</h1>
+        <h1 class="arena-title" style="font-size:26px; margin:0;">Host or Join an Arena Party.</h1>
         <p class="arena-sub" style="margin:0;">Create a public room for anyone to join, or spin up a private room with an invite code.</p>
 
         <div>
           <label class="field-label" for="party-title-input">Party Name (Optional)</label>
-          <input type="text" id="party-title-input" placeholder="e.g. Friday Night Blitz Simul" maxlength="28" />
+          <input type="text" id="party-title-input" placeholder="e.g. Friday Night Blitz Arena" maxlength="28" />
         </div>
 
         <div>
@@ -1499,7 +1499,7 @@
                 <span class="perk-chip">♟️ Own Separate Board</span>
                 <span class="perk-chip">📺 Watch Other Boards</span>
               </div>
-              <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Simul</button>
+              <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Arena</button>
             </div>
 
             <div class="role-box pro-box">
@@ -1548,7 +1548,7 @@
         <div id="lobby-empty-boards" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
           <div id="empty-boards-pieces" style="display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:10px; opacity:0.65;"></div>
           <div style="font-size:14px; font-weight:700; color:#94a3b8; margin-bottom:4px;">No active boards yet</div>
-          <div style="font-size:12px;">Click <strong>Join Simul</strong> on the left to claim a board — live games will appear right here!</div>
+          <div style="font-size:12px;">Click <strong>Join Arena</strong> on the left to claim a board — live games will appear right here!</div>
         </div>
 
         <div id="lobby-spectator-wrap" class="hidden" style="margin:0; max-width:none;">
@@ -3290,7 +3290,7 @@
         const joinBtn = document.getElementById('join-challenger-btn');
         const locked = state.matchStarted || state.boards.length >= state.maxBoards;
         joinBtn.disabled = locked;
-        joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Simul Full (15/15)' : 'Join Simul');
+        joinBtn.textContent = state.matchStarted ? 'Match In Progress' : (state.boards.length >= state.maxBoards ? 'Arena Full (15/15)' : 'Join Arena');
 
         (() => { const _e = document.getElementById('lobby-seat-count'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`; })();
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
