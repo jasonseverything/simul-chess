@@ -1595,7 +1595,7 @@
 
           <div style="display:flex; flex-direction:column; gap:5px;">
             <label class="field-label" for="party-title-input" style="margin:0;">Arena Name (Optional)</label>
-            <input type="text" id="party-title-input" placeholder="e.g. Friday Night Blitz Arena" maxlength="28" />
+            <input type="text" id="party-title-input" placeholder="e.g. jason's diddy cage" maxlength="28" />
           </div>
 
           <div style="display:flex; flex-direction:column; gap:5px;">
@@ -1621,9 +1621,12 @@
 
       <div class="hub-card" style="padding:20px; gap:14px;">
         <div style="display:flex; flex-direction:column; gap:12px; flex:1; min-height:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-            <span style="font-size:16px; font-weight:900; color:#f8fafc;">🏟️ Active Lobbies</span>
-            <span id="public-rooms-count" style="font-size:12px; font-weight:800; color:#60a5fa;">0 Live</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-size:16px; font-weight:900; color:#f8fafc;">🏟️ Active Lobbies</span>
+              <span id="public-rooms-count" style="font-size:12px; font-weight:800; color:#60a5fa;">0 Live</span>
+            </div>
+            <input type="text" id="lobby-search-input" placeholder="🔍 Search arena, host, or code..." maxlength="28" style="width:220px; max-width:100%; padding:7px 11px; border-radius:9px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:12.5px; outline:none;" />
           </div>
 
           <div class="hub-stat-strip">
@@ -4159,8 +4162,22 @@
         const countEl = document.getElementById("public-rooms-count");
         if (!listEl || !emptyEl || !countEl) return;
 
-        const items = Array.isArray(rooms) ? rooms : [];
-        countEl.textContent = `${items.length} Live`;
+        window.__latestRoomsDir = Array.isArray(rooms) ? rooms : [];
+        const searchInp = document.getElementById("lobby-search-input");
+        if (searchInp && !searchInp.dataset.wired) {
+          searchInp.dataset.wired = "1";
+          searchInp.addEventListener("input", () => socket.emit("listPublicRooms"));
+        }
+        const q = (searchInp ? searchInp.value : "").trim().toLowerCase();
+        const allItems = window.__latestRoomsDir;
+        const items = q
+          ? allItems.filter(r =>
+              String(r.title || "").toLowerCase().includes(q) ||
+              String(r.proName || "").toLowerCase().includes(q) ||
+              String(r.code || "").toLowerCase().includes(q)
+            )
+          : allItems;
+        countEl.textContent = q ? `${items.length} / ${allItems.length} Live` : `${allItems.length} Live`;
         emptyEl.classList.toggle("hidden", items.length > 0);
         listEl.innerHTML = "";
 

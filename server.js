@@ -5,7 +5,7 @@ const { Chess } = require('chess.js');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { transports: ['websocket', 'polling'], pingInterval: 10000, pingTimeout: 5000, perMessageDeflate: false });
 
 app.use(express.static('public'));
 

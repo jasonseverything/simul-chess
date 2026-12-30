@@ -1857,7 +1857,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    const socket = io();
+    const socket = io({ transports: ['websocket', 'polling'], upgrade: true });
     let playedSignatures = new Set();
     let spotlightBoardId = null, spotlightOrientation = 'white';
     let role = null, myBoardId = null, latestState = null, returnToLobbyTimer = null, challengerFocused = false;
@@ -2035,7 +2035,7 @@
       }
       if (activeDrag.isDragging && activeDrag.ghostEl) {
         e.preventDefault();
-        const touchLift = e.pointerType === 'touch' ? 38 : 0;
+        const touchLift = 0;
         const visualY = e.clientY - touchLift;
         activeDrag.ghostEl.style.left = `${e.clientX}px`;
         activeDrag.ghostEl.style.top = `${visualY}px`;
@@ -2056,7 +2056,7 @@
 
       if (!wasDragging) return; // Normal click already handled on pointerdown
 
-      const touchLift = e.pointerType === 'touch' ? 38 : 0;
+      const touchLift = 0;
       const under = document.elementFromPoint(e.clientX, e.clientY - touchLift);
       const targetSq = under ? under.closest('.sq[data-board-id]') : null;
       if (targetSq && parseInt(targetSq.dataset.boardId, 10) === drag.boardData.id) {
@@ -2406,7 +2406,7 @@
             pieceEl.style.transform = `translate(${dx}%, ${dy}%)`;
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
-                pieceEl.style.transition = 'transform 0.13s cubic-bezier(0.22, 1, 0.36, 1)';
+                pieceEl.style.transition = 'none';
                 pieceEl.style.transform = 'translate(0, 0)';
               });
             });
