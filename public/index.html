@@ -1418,29 +1418,6 @@
       color: #f8fafc;
     }
     #pro-roster-modal:not(.hidden) { display: flex; }
-
-    body.theme-neon {
-      --sq-light: #1e293b;
-      --sq-dark: #0f766e;
-    }
-    body.theme-gold {
-      --sq-light: #fef3c7;
-      --sq-dark: #b45309;
-    }
-    .vip-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(245, 158, 11, 0.35));
-      border: 1px solid rgba(251, 191, 36, 0.65);
-      color: #fde68a;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-    }
-    #vip-perks-modal:not(.hidden) { display: flex; }
   </style>
 </head>
 <body>
@@ -1475,8 +1452,6 @@
           <option value="green">🎨 Green</option>
           <option value="blue">🎨 Blue</option>
           <option value="wood">🎨 Wood</option>
-          <option value="neon" disabled>🔒 🌌 Neon (VIP)</option>
-          <option value="gold" disabled>🔒 👑 Gold (VIP)</option>
         </select>
         <button type="button" id="mobile-arrow-btn" class="secondary" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
@@ -1486,7 +1461,6 @@
           <button type="button" id="voice-leave-btn" class="danger" style="padding:5px 8px !important; font-size:12px;" title="Leave Voice">✕</button>
         </div>
         <button type="button" id="pro-roster-btn" class="secondary hidden" title="View Everyone in Room">👥 Roster</button>
-        <button type="button" id="vip-perks-btn" class="secondary" style="padding:6px 9px; font-size:12px;" title="Unlock VIP Themes & Badge">✨ VIP</button>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
       </div>
 
@@ -2491,7 +2465,7 @@
 
     document.getElementById('theme-select').onchange = (e) => {
       const val = e.target.value;
-      document.body.classList.remove('theme-blue', 'theme-wood', 'theme-neon', 'theme-gold');
+      document.body.classList.remove('theme-blue', 'theme-wood');
       if (val !== 'green') document.body.classList.add(`theme-${val}`);
       renderedFens = {};
       if (latestState) renderState(latestState);
@@ -2626,8 +2600,7 @@
       meta.className = 'chat-msg-meta';
       const nameSpan = document.createElement('span');
       nameSpan.className = `chat-name-${msg.roleTag}`;
-      nameSpan.textContent = (msg.isSupporter ? '✨ ' : '') + (msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender);
-      if (msg.isSupporter) nameSpan.style.color = '#fde68a';
+      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
       const timeSpan = document.createElement('span');
       timeSpan.className = 'chat-time';
       timeSpan.textContent = new Date(msgTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -3787,9 +3760,7 @@
       const PALETTES = {
         green: { light: "#eeeed2", dark: "#769656" },
         blue:  { light: "#dee3e6", dark: "#8ca2ad" },
-        wood:  { light: "#f0d9b5", dark: "#b58863" },
-        neon:  { light: "#1e293b", dark: "#0f766e" },
-        gold:  { light: "#fef3c7", dark: "#b45309" }
+        wood:  { light: "#f0d9b5", dark: "#b58863" }
       };
 
       function paintThemeFavicon(theme) {
@@ -3830,8 +3801,8 @@
       }
 
 
-      const MOBILE_THEME_LABELS = { green: "🎨", blue: "🎨", wood: "🎨", neon: "🎨", gold: "🎨" };
-      const DESKTOP_THEME_LABELS = { green: "🎨 Green", blue: "🎨 Blue", wood: "🎨 Wood", neon: "🌌 Neon", gold: "👑 Gold" };
+      const MOBILE_THEME_LABELS = { green: "🎨", blue: "🎨", wood: "🎨" };
+      const DESKTOP_THEME_LABELS = { green: "🎨 Green", blue: "🎨 Blue", wood: "🎨 Wood" };
 
       function setThemeLabels(expanded) {
         const s = document.getElementById("theme-select");
@@ -4326,97 +4297,6 @@
           if (n) setTimeout(() => socket.emit("setMemberName", { name: n }), 120);
         });
       }
-    })();
-  </script>
-
-  <div id="vip-perks-modal" class="hidden" style="position:fixed; inset:0; z-index:540; background:rgba(6,10,20,0.84); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
-    <div style="width:100%; max-width:410px; background:linear-gradient(180deg, rgba(30,41,59,0.98) 0%, rgba(15,23,42,0.99) 100%); border:2px solid #fbbf24; border-radius:18px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:15px; font-weight:900; color:#fde68a;">✨ VIP Supporter Perks</span>
-        <button type="button" id="vip-modal-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
-      </div>
-      <div style="font-size:12.5px; color:#cbd5e1; line-height:1.45;">
-        Support the site via <strong>☕ Support</strong> to get a VIP unlock code! Unlocks:
-        <ul style="margin:6px 0 0 18px; padding:0; color:#fde68a; font-weight:700;">
-          <li>🌌 Midnight Neon &amp; 👑 Royal Gold board themes</li>
-          <li>✨ Gold VIP name badge in Chat &amp; Room Roster</li>
-        </ul>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <input type="text" id="vip-code-input" placeholder="Enter VIP code..." maxlength="24" style="flex:1; text-transform:uppercase; letter-spacing:1.5px; font-weight:800; padding:10px 12px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#f8fafc; font-size:14px;" />
-        <button type="button" id="vip-redeem-btn" class="btn-pro" style="padding:10px 16px; border-radius:10px; font-size:13px;">Unlock</button>
-      </div>
-      <div id="vip-status-msg" style="font-size:12px; font-weight:800; color:#34d399;" class="hidden"></div>
-    </div>
-  </div>
-
-  <script id="vip-perks-script">
-    (function () {
-      const STORAGE_KEY = "mbc_vip_code";
-      const vipBtn = document.getElementById("vip-perks-btn");
-      const vipModal = document.getElementById("vip-perks-modal");
-      const vipClose = document.getElementById("vip-modal-close");
-      const vipInput = document.getElementById("vip-code-input");
-      const vipRedeem = document.getElementById("vip-redeem-btn");
-      const vipMsg = document.getElementById("vip-status-msg");
-
-      function enableVipThemes() {
-        const sel = document.getElementById("theme-select");
-        if (!sel) return;
-        Array.from(sel.options).forEach(opt => {
-          if (opt.value === "neon" || opt.value === "gold") {
-            opt.disabled = false;
-            opt.textContent = opt.value === "neon" ? "🌌 Neon" : "👑 Gold";
-          }
-        });
-        if (vipBtn) {
-          vipBtn.style.borderColor = "#fbbf24";
-          vipBtn.style.color = "#fde68a";
-        }
-      }
-
-      if (vipBtn && vipModal) {
-        vipBtn.onclick = () => vipModal.classList.remove("hidden");
-      }
-      if (vipClose && vipModal) {
-        vipClose.onclick = () => vipModal.classList.add("hidden");
-        vipModal.onclick = (e) => {
-          if (e.target.id === "vip-perks-modal") vipModal.classList.add("hidden");
-        };
-      }
-      if (vipRedeem && vipInput) {
-        vipRedeem.onclick = () => {
-          const code = vipInput.value.trim().toUpperCase();
-          if (!code) return;
-          socket.emit("redeemSupporterCode", { code });
-        };
-        vipInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") vipRedeem.click();
-        });
-      }
-
-      socket.on("supporterResult", ({ ok, message }) => {
-        if (vipMsg) {
-          vipMsg.textContent = message || (ok ? "Unlocked!" : "Invalid code.");
-          vipMsg.style.color = ok ? "#34d399" : "#f87171";
-          vipMsg.classList.remove("hidden");
-        }
-        if (ok) {
-          enableVipThemes();
-          try {
-            const entered = vipInput ? vipInput.value.trim().toUpperCase() : "";
-            if (entered) localStorage.setItem(STORAGE_KEY, entered);
-          } catch (e) {}
-        }
-      });
-
-      // Auto-reapply saved VIP code on page load / reconnect
-      socket.on("connect", () => {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) socket.emit("redeemSupporterCode", { code: saved });
-        } catch (e) {}
-      });
     })();
   </script>
 </body>
