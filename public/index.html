@@ -1418,29 +1418,6 @@
       color: #f8fafc;
     }
     #pro-roster-modal:not(.hidden) { display: flex; }
-
-    .ad-banner-slot {
-      max-width: 760px;
-      margin: 14px auto 0 auto;
-      padding: 8px 12px;
-      background: rgba(11, 17, 32, 0.55);
-      border: 1px dashed rgba(148, 163, 184, 0.25);
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      min-height: 64px;
-      text-align: center;
-    }
-    .ad-slot-label {
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      color: #64748b;
-      text-transform: uppercase;
-    }
   </style>
 </head>
 <body>
@@ -1596,14 +1573,9 @@
         <div id="public-rooms-list" style="display:flex; flex-direction:column; gap:10px;"></div>
       </div>
     </div>
-    <div id="hub-ad-slot" class="ad-banner-slot">
-      <span class="ad-slot-label">Sponsored</span>
-      <!-- PASTE YOUR ADSTERRA OR MONETAG BANNER SCRIPT BELOW -->
-      <div style="font-size:12px; color:#64748b;">728×90 / 320×50 Ad Banner Slot (Paste Adsterra/Monetag code in index.html)</div>
-    </div>
   </div>
 
-  <div id="private-code-modal"  class="hidden">
+  <div id="private-code-modal" class="hidden">
     <div class="private-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <span style="font-size:13px; font-weight:900; color:#fbbf24; letter-spacing:0.6px;">🔒 PRIVATE ARENA</span>
@@ -1708,14 +1680,9 @@
       <span class="ticker-tag">LIVE</span>
       <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
     </div>
-    <div id="lobby-ad-slot" class="ad-banner-slot" style="margin-top: 10px;">
-      <span class="ad-slot-label">Sponsored</span>
-      <!-- PASTE YOUR ADSTERRA OR MONETAG BANNER SCRIPT BELOW -->
-      <div style="font-size:12px; color:#64748b;">728×90 / 320×50 Ad Banner Slot (Paste Adsterra/Monetag code in index.html)</div>
-    </div>
   </div>
 
-  <div id="empty-pro-msg"  class="hidden">Waiting for challengers to click "Join Match" in the lobby...</div>
+  <div id="empty-pro-msg" class="hidden">Waiting for challengers to click "Join Match" in the lobby...</div>
   <div id="pro-grid" class="hidden"></div>
 
   <div id="challenger-view" class="hidden">
