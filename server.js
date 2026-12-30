@@ -9,25 +9,53 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-let initialTimeSeconds = 300;
 const MAX_BOARDS = 15;
-let matchStarted = false;
-let boards = [];
-let proSocketId = null;
-let proName = 'THE PRO';
-let chatHistory = [];
-const connectedClients = new Set();
-const voicePeers = new Map(); // socketId -> { name, roleTag, speaking }
+const CHAT_TTL_MS = 5 * 60 * 1000;
+const EMPTY_ROOM_TTL_MS = 3 * 60 * 1000;
 
-function createBoard(id, name, socketId) {
+const rooms = new Map(); // code -> room object
+const socketRoomMap = new Map(); // socket.id -> room code
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  do {
+    code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  } while (rooms.has(code));
+  return code;
+}
+
+function createRoom({ title, isPublic }) {
+  const code = generateRoomCode();
+  const cleanTitle = String(title || '').trim().slice(0, 28) || `Party #${code}`;
+  const room = {
+    code,
+    title: cleanTitle,
+    isPublic: Boolean(isPublic),
+    initialTimeSeconds: 300,
+    matchStarted: false,
+    boards: [],
+    proSocketId: null,
+    proName: 'THE PRO',
+    chatHistory: [],
+    clients: new Set(),
+    voicePeers: new Map(),
+    emptySince: null
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+function createBoard(room, id, name, socketId) {
   return {
     id,
     chess: new Chess(),
     challengerName: name,
     challengerSocketId: socketId,
-    whiteTime: initialTimeSeconds,
-    blackTime: initialTimeSeconds,
-    status: matchStarted ? 'In Progress' : 'Ready',
+    whiteTime: room.initialTimeSeconds,
+    blackTime: room.initialTimeSeconds,
+    status: room.matchStarted ? 'In Progress' : 'Ready',
     gameOver: false,
     lastMove: null,
     drawOfferBy: null
@@ -58,14 +86,17 @@ function getCheckedSquare(chess) {
   return null;
 }
 
-function getPublicState() {
+function getPublicRoomState(room) {
   return {
-    matchStarted,
+    roomCode: room.code,
+    roomTitle: room.title,
+    isPublic: room.isPublic,
+    matchStarted: room.matchStarted,
     maxBoards: MAX_BOARDS,
-    proTaken: proSocketId !== null,
-    proName,
-    initialTimeSeconds,
-    boards: boards.map(b => ({
+    proTaken: room.proSocketId !== null,
+    proName: room.proName,
+    initialTimeSeconds: room.initialTimeSeconds,
+    boards: room.boards.map(b => ({
       id: b.id,
       fen: b.chess.fen(),
       turn: b.chess.turn(),
@@ -83,78 +114,207 @@ function getPublicState() {
   };
 }
 
-setInterval(() => {
-  if (!matchStarted) return;
-  let updated = false;
-  boards.forEach(b => {
-    if (b.gameOver) return;
-    if (b.chess.turn() === 'w') {
-      b.whiteTime = Math.max(0, b.whiteTime - 1);
-      if (b.whiteTime === 0) { b.gameOver = true; b.status = `${b.challengerName} wins on time!`; }
-    } else {
-      b.blackTime = Math.max(0, b.blackTime - 1);
-      if (b.blackTime === 0) { b.gameOver = true; b.status = `${proName} wins on time!`; }
+function getPublicRoomsDirectory() {
+  const list = [];
+  for (const room of rooms.values()) {
+    if (!room.isPublic) continue;
+    list.push({
+      code: room.code,
+      title: room.title,
+      proTaken: room.proSocketId !== null,
+      proName: room.proName,
+      playerCount: room.boards.length,
+      maxBoards: MAX_BOARDS,
+      matchStarted: room.matchStarted,
+      initialTimeSeconds: room.initialTimeSeconds,
+      spectatorCount: room.clients.size
+    });
+  }
+  return list;
+}
+
+function broadcastDirectory() {
+  io.emit('publicRoomsList', getPublicRoomsDirectory());
+}
+
+function broadcastVoiceRoster(room) {
+  const list = [];
+  for (const [id, info] of room.voicePeers.entries()) {
+    list.push({ id, name: info.name, roleTag: info.roleTag, speaking: Boolean(info.speaking) });
+  }
+  io.to(room.code).emit('voiceRoster', list);
+}
+
+function pruneChatHistory(room) {
+  const cutoff = Date.now() - CHAT_TTL_MS;
+  room.chatHistory = room.chatHistory.filter(m => (m.ts || 0) > cutoff);
+}
+
+function leaveCurrentRoom(socket) {
+  const code = socketRoomMap.get(socket.id);
+  if (!code) return;
+  socketRoomMap.delete(socket.id);
+  socket.leave(code);
+  const room = rooms.get(code);
+  if (!room) return;
+
+  room.clients.delete(socket.id);
+  if (room.voicePeers.delete(socket.id)) {
+    socket.to(code).emit('voicePeerLeft', socket.id);
+    broadcastVoiceRoster(room);
+  }
+  if (room.proSocketId === socket.id) {
+    room.proSocketId = null;
+    if (!room.matchStarted) room.proName = 'THE PRO';
+  }
+  if (!room.matchStarted) {
+    const idx = room.boards.findIndex(b => b.challengerSocketId === socket.id);
+    if (idx !== -1) {
+      room.boards.splice(idx, 1);
+      io.to(code).emit('rebuildBoards');
     }
-    updated = true;
-  });
-  if (updated) io.emit('stateUpdate', getPublicState());
+  }
+  if (room.clients.size === 0) {
+    room.emptySince = Date.now();
+  }
+  io.to(code).emit('stateUpdate', getPublicRoomState(room));
+  broadcastDirectory();
+}
+
+function enterRoom(socket, room) {
+  leaveCurrentRoom(socket);
+  room.emptySince = null;
+  room.clients.add(socket.id);
+  socketRoomMap.set(socket.id, room.code);
+  socket.join(room.code);
+  pruneChatHistory(room);
+  socket.emit('roomJoined', { code: room.code, title: room.title, isPublic: room.isPublic });
+  socket.emit('stateUpdate', getPublicRoomState(room));
+  socket.emit('chatHistory', room.chatHistory);
+  broadcastDirectory();
+}
+
+function getSocketRoom(socket) {
+  const code = socketRoomMap.get(socket.id);
+  return code ? rooms.get(code) : null;
+}
+
+// Master 1-second clock tick across all active rooms
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (!room.matchStarted) continue;
+    let updated = false;
+    room.boards.forEach(b => {
+      if (b.gameOver) return;
+      if (b.chess.turn() === 'w') {
+        b.whiteTime = Math.max(0, b.whiteTime - 1);
+        if (b.whiteTime === 0) { b.gameOver = true; b.status = `${b.challengerName} wins on time!`; }
+      } else {
+        b.blackTime = Math.max(0, b.blackTime - 1);
+        if (b.blackTime === 0) { b.gameOver = true; b.status = `${room.proName} wins on time!`; }
+      }
+      updated = true;
+    });
+    if (updated) io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+  }
 }, 1000);
 
-const CHAT_TTL_MS = 5 * 60 * 1000;
-function pruneChatHistory() {
-  const cutoff = Date.now() - CHAT_TTL_MS;
-  chatHistory = chatHistory.filter(m => (m.ts || 0) > cutoff);
-}
-setInterval(pruneChatHistory, 15000);
+// Prune expired chat & empty rooms
+setInterval(() => {
+  const now = Date.now();
+  let dirChanged = false;
+  for (const [code, room] of rooms.entries()) {
+    pruneChatHistory(room);
+    if (room.clients.size === 0 && room.emptySince && now - room.emptySince >= EMPTY_ROOM_TTL_MS) {
+      rooms.delete(code);
+      dirChanged = true;
+    }
+  }
+  if (dirChanged) broadcastDirectory();
+}, 15000);
 
 io.on('connection', (socket) => {
-  connectedClients.add(socket.id);
-  socket.emit('stateUpdate', getPublicState());
-  pruneChatHistory();
-  socket.emit('chatHistory', chatHistory);
+  socket.emit('publicRoomsList', getPublicRoomsDirectory());
+
+  socket.on('listPublicRooms', () => {
+    socket.emit('publicRoomsList', getPublicRoomsDirectory());
+  });
+
+  socket.on('createRoom', ({ title, isPublic } = {}) => {
+    const room = createRoom({ title, isPublic });
+    enterRoom(socket, room);
+  });
+
+  socket.on('joinRoomByCode', ({ code } = {}) => {
+    const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const room = rooms.get(cleanCode);
+    if (!room) {
+      socket.emit('roomError', { message: `Party "${cleanCode || '?'}" not found or expired.` });
+      return;
+    }
+    enterRoom(socket, room);
+  });
+
+  socket.on('leaveRoom', () => {
+    leaveCurrentRoom(socket);
+    socket.emit('leftRoom');
+    socket.emit('publicRoomsList', getPublicRoomsDirectory());
+  });
 
   socket.on('joinPro', (data) => {
-    if (proSocketId !== null) return;
-    proSocketId = socket.id;
+    const room = getSocketRoom(socket);
+    if (!room || room.proSocketId !== null) return;
     const raw = data && data.name ? String(data.name) : '';
-    proName = raw.trim().slice(0, 15) || 'THE PRO';
+    if (!raw.trim()) return;
+    room.proSocketId = socket.id;
+    room.proName = raw.trim().slice(0, 15);
     socket.emit('joinedPro');
-    io.emit('stateUpdate', getPublicState());
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
-  socket.on('joinSimul', ({ name }) => {
-    if (matchStarted || boards.length >= MAX_BOARDS) return;
-    const boardId = boards.length;
-    const cleanName = (name || '').trim().slice(0, 15) || `Player ${boardId + 1}`;
-    boards.push(createBoard(boardId, cleanName, socket.id));
+  socket.on('joinSimul', ({ name } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || room.matchStarted || room.boards.length >= MAX_BOARDS) return;
+    const cleanName = String(name || '').trim().slice(0, 15);
+    if (!cleanName) return;
+    const boardId = room.boards.length;
+    room.boards.push(createBoard(room, boardId, cleanName, socket.id));
     socket.emit('joinedBoard', { boardId });
-    io.emit('stateUpdate', getPublicState());
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
-  socket.on('setInitialTime', ({ minutes }) => {
-    if (socket.id !== proSocketId || matchStarted) return;
+  socket.on('setInitialTime', ({ minutes } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.proSocketId || room.matchStarted) return;
     const mins = Math.max(1, Math.min(30, parseInt(minutes, 10) || 5));
-    initialTimeSeconds = mins * 60;
-    boards.forEach(b => {
+    room.initialTimeSeconds = mins * 60;
+    room.boards.forEach(b => {
       if (!b.gameOver) {
-        b.whiteTime = initialTimeSeconds;
-        b.blackTime = initialTimeSeconds;
+        b.whiteTime = room.initialTimeSeconds;
+        b.blackTime = room.initialTimeSeconds;
       }
     });
-    io.emit('stateUpdate', getPublicState());
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
   socket.on('startMatch', () => {
-    if (socket.id !== proSocketId) return;
-    matchStarted = true;
-    boards.forEach(b => { if (!b.gameOver) b.status = 'In Progress'; });
-    io.emit('stateUpdate', getPublicState());
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.proSocketId) return;
+    room.matchStarted = true;
+    room.boards.forEach(b => { if (!b.gameOver) b.status = 'In Progress'; });
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
-  socket.on('makeMove', ({ boardId, from, to, promotion, role }) => {
-    const b = boards[boardId];
-    if (!b || b.gameOver || !matchStarted) return;
-    if (role === 'pro' && socket.id !== proSocketId) return;
+  socket.on('makeMove', ({ boardId, from, to, promotion, role } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    const b = room.boards[boardId];
+    if (!b || b.gameOver || !room.matchStarted) return;
+    if (role === 'pro' && socket.id !== room.proSocketId) return;
     const turn = b.chess.turn();
     if ((role === 'pro' && turn !== 'w') || (role === 'challenger' && turn !== 'b')) return;
     const validPromo = ['q', 'r', 'b', 'n'].includes(promotion) ? promotion : 'q';
@@ -165,48 +325,56 @@ io.on('connection', (socket) => {
       b.drawOfferBy = null;
       if (b.chess.isCheckmate()) {
         b.gameOver = true;
-        b.status = turn === 'w' ? `${proName} wins by Checkmate!` : `${b.challengerName} wins by Checkmate!`;
+        b.status = turn === 'w' ? `${room.proName} wins by Checkmate!` : `${b.challengerName} wins by Checkmate!`;
       } else if (b.chess.isDraw()) {
         b.gameOver = true;
         b.status = 'Draw!';
       }
-      io.emit('stateUpdate', getPublicState());
+      io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
     } catch (e) {}
   });
 
-  socket.on('resign', ({ boardId, role }) => {
-    const b = boards[boardId];
-    if (!b || b.gameOver || !matchStarted) return;
-    if (role === 'pro' && socket.id !== proSocketId) return;
+  socket.on('resign', ({ boardId, role } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    const b = room.boards[boardId];
+    if (!b || b.gameOver || !room.matchStarted) return;
+    if (role === 'pro' && socket.id !== room.proSocketId) return;
     b.gameOver = true;
     b.drawOfferBy = null;
-    b.status = role === 'pro' ? `${b.challengerName} wins (${proName} resigned)` : `${proName} wins (${b.challengerName} resigned)`;
-    io.emit('stateUpdate', getPublicState());
+    b.status = role === 'pro' ? `${b.challengerName} wins (${room.proName} resigned)` : `${room.proName} wins (${b.challengerName} resigned)`;
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   });
 
-  socket.on('offerOrAcceptDraw', ({ boardId, role }) => {
-    const b = boards[boardId];
-    if (!b || b.gameOver || !matchStarted) return;
-    if (role === 'pro' && socket.id !== proSocketId) return;
+  socket.on('offerOrAcceptDraw', ({ boardId, role } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    const b = room.boards[boardId];
+    if (!b || b.gameOver || !room.matchStarted) return;
+    if (role === 'pro' && socket.id !== room.proSocketId) return;
     if (!b.drawOfferBy) { b.drawOfferBy = role; }
     else if (b.drawOfferBy !== role) { b.gameOver = true; b.drawOfferBy = null; b.status = 'Draw by agreement!'; }
-    io.emit('stateUpdate', getPublicState());
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   });
 
-  socket.on('kickBoard', ({ boardId }) => {
-    if (socket.id !== proSocketId) return;
-    const idx = boards.findIndex(b => b.id === boardId);
+  socket.on('kickBoard', ({ boardId } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.proSocketId) return;
+    const idx = room.boards.findIndex(b => b.id === boardId);
     if (idx === -1) return;
-    const kicked = boards[idx];
+    const kicked = room.boards[idx];
     if (kicked.challengerSocketId) {
       io.to(kicked.challengerSocketId).emit('kickedToLobby');
     }
-    boards.splice(idx, 1);
-    io.emit('rebuildBoards');
-    io.emit('stateUpdate', getPublicState());
+    room.boards.splice(idx, 1);
+    io.to(room.code).emit('rebuildBoards');
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
-  socket.on('chatMessage', ({ text, sender, roleTag }) => {
+  socket.on('chatMessage', ({ text, sender, roleTag } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
     const cleanText = String(text || '').trim().slice(0, 140);
     if (!cleanText) return;
     const cleanSender = String(sender || '').trim().slice(0, 18);
@@ -219,90 +387,92 @@ io.on('connection', (socket) => {
       text: cleanText,
       ts: Date.now()
     };
-    pruneChatHistory();
-    chatHistory.push(msgObj);
-    if (chatHistory.length > 100) chatHistory.shift();
-    io.emit('chatBroadcast', msgObj);
+    pruneChatHistory(room);
+    room.chatHistory.push(msgObj);
+    if (room.chatHistory.length > 100) room.chatHistory.shift();
+    io.to(room.code).emit('chatBroadcast', msgObj);
   });
 
-  function broadcastVoiceRoster() {
-    const list = [];
-    for (const [id, info] of voicePeers.entries()) {
-      list.push({ id, name: info.name, roleTag: info.roleTag, speaking: Boolean(info.speaking) });
-    }
-    io.emit('voiceRoster', list);
-  }
-
   socket.on('voiceJoin', ({ name, roleTag } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
     const cleanName = String(name || '').trim().slice(0, 18);
     if (!cleanName) return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
-    const existingIds = Array.from(voicePeers.keys()).filter(id => id !== socket.id);
-    voicePeers.set(socket.id, { name: cleanName, roleTag: validTag, speaking: false });
+    const existingIds = Array.from(room.voicePeers.keys()).filter(id => id !== socket.id);
+    room.voicePeers.set(socket.id, { name: cleanName, roleTag: validTag, speaking: false });
     socket.emit('voiceExistingPeers', existingIds);
-    socket.broadcast.emit('voicePeerJoined', socket.id);
-    broadcastVoiceRoster();
+    socket.to(room.code).emit('voicePeerJoined', socket.id);
+    broadcastVoiceRoster(room);
   });
 
   socket.on('voiceSpeaking', ({ speaking } = {}) => {
-    const entry = voicePeers.get(socket.id);
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    const entry = room.voicePeers.get(socket.id);
     if (!entry) return;
     const nextState = Boolean(speaking);
     if (entry.speaking !== nextState) {
       entry.speaking = nextState;
-      broadcastVoiceRoster();
+      broadcastVoiceRoster(room);
     }
   });
 
   socket.on('voiceLeave', () => {
-    if (voicePeers.delete(socket.id)) {
-      socket.broadcast.emit('voicePeerLeft', socket.id);
-      broadcastVoiceRoster();
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    if (room.voicePeers.delete(socket.id)) {
+      socket.to(room.code).emit('voicePeerLeft', socket.id);
+      broadcastVoiceRoster(room);
     }
   });
 
-  socket.on('voiceSignal', ({ to, signal }) => {
+  socket.on('voiceSignal', ({ to, signal } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || !room.clients.has(to)) return;
     if (to && signal) {
       io.to(to).emit('voiceSignal', { from: socket.id, signal });
     }
   });
 
   socket.on('leavePro', () => {
-    if (socket.id === proSocketId && !matchStarted) {
-      proSocketId = null;
-      proName = 'THE PRO';
-      io.emit('stateUpdate', getPublicState());
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    if (socket.id === room.proSocketId && !room.matchStarted) {
+      room.proSocketId = null;
+      room.proName = 'THE PRO';
+      io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+      broadcastDirectory();
     }
   });
 
   socket.on('leaveChallenger', ({ boardId } = {}) => {
-    if (matchStarted) return;
-    const idx = boards.findIndex(b => b.id === boardId && (b.challengerSocketId === socket.id || b.challengerId === socket.id));
+    const room = getSocketRoom(socket);
+    if (!room || room.matchStarted) return;
+    const idx = room.boards.findIndex(b => b.id === boardId && (b.challengerSocketId === socket.id || b.challengerId === socket.id));
     if (idx === -1) return;
-    boards.splice(idx, 1);
-    io.emit('rebuildBoards');
-    io.emit('stateUpdate', getPublicState());
+    room.boards.splice(idx, 1);
+    io.to(room.code).emit('rebuildBoards');
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
   socket.on('resetAll', () => {
-    if (socket.id !== proSocketId) return;
-    matchStarted = false;
-    boards = [];
-    proSocketId = null;
-    proName = 'THE PRO';
-    io.emit('forceLobby');
-    io.emit('stateUpdate', getPublicState());
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.proSocketId) return;
+    room.matchStarted = false;
+    room.boards = [];
+    room.proSocketId = null;
+    room.proName = 'THE PRO';
+    io.to(room.code).emit('forceLobby');
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
   });
 
   socket.on('disconnect', () => {
-    connectedClients.delete(socket.id);
-    if (voicePeers.delete(socket.id)) { socket.broadcast.emit('voicePeerLeft', socket.id); broadcastVoiceRoster(); }
-    if (socket.id === proSocketId) { proSocketId = null; io.emit('stateUpdate', getPublicState()); }
-    if (connectedClients.size === 0) {
-      chatHistory = [];
-    }
+    leaveCurrentRoom(socket);
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Simul Chess running at http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Simul Chess Party Server running at http://localhost:${PORT}`));
