@@ -4120,9 +4120,12 @@
 
   <div id="pro-roster-modal" class="hidden" style="position:fixed; inset:0; z-index:520; background:rgba(6,10,20,0.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
     <div style="width:100%; max-width:440px; max-height:80dvh; background:linear-gradient(180deg, rgba(30,41,59,0.98) 0%, rgba(15,23,42,0.99) 100%); border:1px solid #475569; border-radius:18px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span style="font-size:15px; font-weight:900; color:#f8fafc;">👥 Room Roster (<span id="roster-total-count">0</span>)</span>
-        <button type="button" id="pro-roster-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
+        <div style="display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" id="host-vis-toggle-btn" class="secondary hidden" style="padding:4px 10px; font-size:12px;" title="Switch Party Between Public & Private">🌐 Public</button>
+          <button type="button" id="pro-roster-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
+        </div>
       </div>
       <div style="font-size:12px; color:#94a3b8;">Everyone currently in this arena (Host can mute or kick).</div>
       <div id="pro-roster-list" style="overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
@@ -4234,14 +4237,31 @@
         };
       }
 
+      const hostVisBtn = document.getElementById("host-vis-toggle-btn");
+      if (hostVisBtn) {
+        hostVisBtn.onclick = () => socket.emit("toggleRoomVisibility");
+      }
+
       socket.on("stateUpdate", (st) => {
         if (st) latestState = st;
         const btn = document.getElementById("pro-roster-btn");
+        const amHost = isRoomHost(st);
         if (btn && st) {
           btn.classList.remove("hidden");
           if (Array.isArray(st.members)) {
             btn.textContent = `👥 Roster (${st.members.length})`;
           }
+        }
+        if (hostVisBtn && st) {
+          hostVisBtn.classList.remove("hidden");
+          hostVisBtn.disabled = !amHost;
+          hostVisBtn.textContent = st.isPublic ? "🌐 Public" : "🔒 Private";
+          hostVisBtn.title = amHost ? "Click to switch between Public & Private" : "Only the Host can change room visibility";
+        }
+        const pill = document.getElementById("current-room-pill");
+        if (pill && st && st.roomCode) {
+          pill.textContent = `${st.isPublic ? "🌐" : "🔒"} ${st.roomCode}`;
+          pill.classList.toggle("private-badge", !st.isPublic);
         }
         if (rosterModal && !rosterModal.classList.contains("hidden")) {
           renderRosterModal();

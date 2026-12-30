@@ -149,8 +149,13 @@ function getPublicRoomsDirectory() {
   return list;
 }
 
-function broadcastDirectory() {
+function broadcastDirectory(tickerMsg) {
   io.emit('publicRoomsList', getPublicRoomsDirectory());
+  io.emit('hubPulse', {
+    onlineCount: io.engine ? io.engine.clientsCount : 0,
+    roomCount: rooms.size,
+    tickerMsg: tickerMsg || null
+  });
 }
 
 function broadcastVoiceRoster(room) {
@@ -284,6 +289,7 @@ setInterval(() => {
 
 io.on('connection', (socket) => {
   socket.emit('publicRoomsList', getPublicRoomsDirectory());
+  socket.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 1, roomCount: rooms.size, tickerMsg: null });
   const connCutoff = Date.now() - CHAT_TTL_MS;
   globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > connCutoff);
   socket.emit('globalChatHistory', globalChatHistory);
@@ -296,6 +302,8 @@ io.on('connection', (socket) => {
     const room = createRoom({ title, isPublic });
     room.hostSocketId = socket.id;
     enterRoom(socket, room, name);
+    const hostLabel = String(name || 'Someone').trim() || 'Someone';
+    broadcastDirectory(room.isPublic ? `🌐 ${hostLabel} opened Public Arena "${room.title}" (${room.code})` : `🔒 ${hostLabel} opened a Private Arena`);
   });
 
   socket.on('joinRoomByCode', ({ code, expectedRoomId, name } = {}) => {
@@ -335,7 +343,7 @@ io.on('connection', (socket) => {
     if (!room || socket.id !== room.hostSocketId) return;
     room.isPublic = !room.isPublic;
     io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
-    broadcastDirectory();
+    broadcastDirectory(`🔥 Match started in "${room.title}" (${room.proName} vs ${room.boards.length} challengers)!`);
   });
 
   socket.on('kickMember', ({ targetId } = {}) => {
