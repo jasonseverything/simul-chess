@@ -14,7 +14,7 @@ app.get('/health', (req, res) => {
     status: 'ok',
     uptimeSec: Math.round(process.uptime()),
     rooms: rooms.size,
-    online: io.engine ? io.engine.clientsCount : 0
+    online: activeBrowsers.size
   });
 });
 
@@ -25,6 +25,7 @@ let globalChatHistory = [];
 
 const rooms = new Map(); // code -> room object
 const socketRoomMap = new Map(); // socket.id -> room code
+const activeBrowsers = new Set();
 const chatCooldowns = new Map(); // socket.id -> { lastTs, lastText }
 
 function generateRoomCode() {
@@ -166,7 +167,7 @@ function getPublicRoomsDirectory() {
 function broadcastDirectory(tickerMsg) {
   io.emit('publicRoomsList', getPublicRoomsDirectory());
   io.emit('hubPulse', {
-    onlineCount: io.engine ? io.engine.clientsCount : 0,
+    onlineCount: activeBrowsers.size,
     roomCount: rooms.size,
     tickerMsg: tickerMsg || null
   });
@@ -311,7 +312,7 @@ setInterval(() => {
 
 io.on('connection', (socket) => {
   socket.emit('publicRoomsList', getPublicRoomsDirectory());
-  io.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 1, roomCount: rooms.size, tickerMsg: null });
+  io.emit('hubPulse', { onlineCount: Math.max(1, activeBrowsers.size), roomCount: rooms.size, tickerMsg: null });
   const connCutoff = Date.now() - CHAT_TTL_MS;
   globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > connCutoff);
   socket.emit('globalChatHistory', globalChatHistory);
@@ -674,11 +675,17 @@ io.on('connection', (socket) => {
     broadcastDirectory();
   });
 
+  socket.on('clientHello', () => {
+    activeBrowsers.add(socket.id);
+    io.emit('hubPulse', { onlineCount: activeBrowsers.size, roomCount: rooms.size, tickerMsg: null });
+  });
+
   socket.on('disconnect', () => {
     chatCooldowns.delete(socket.id);
+    activeBrowsers.delete(socket.id);
     leaveCurrentRoom(socket);
     setImmediate(() => {
-      io.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 0, roomCount: rooms.size, tickerMsg: null });
+      io.emit('hubPulse', { onlineCount: activeBrowsers.size, roomCount: rooms.size, tickerMsg: null });
     });
   });
 });

@@ -1505,6 +1505,13 @@
       }
     }
   </style>
+  <meta name="description" content="Play 1-vs-everyone multiboard chess live with real-time Stockfish eval, premoves, and built-in voice chat." />
+  <meta property="og:title" content="Multiboard Chess — Live 1 vs. Many Arena" />
+  <meta property="og:description" content="Challenge The Pro across up to 15 simultaneous chessboards with live eval bars, premoves, and voice chat. No signup required." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Multiboard Chess — Live 1 vs. Many Arena" />
+  <meta name="twitter:description" content="Play 1-vs-everyone multiboard chess live with real-time eval, premoves, and voice chat." />
 </head>
 <body>
   <div id="lobby-bg">
@@ -1720,7 +1727,7 @@
   <div id="lobby" class="hidden">
     <div class="lobby-split">
       <div class="lobby-left">
-        <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">LOBBY OPEN • 5:00 BLITZ</span></div>
+        <div id="lobby-live-pill" class="live-pill"><span class="live-dot"></span><span id="lobby-live-text">ARENA OPEN • 5:00 BLITZ</span></div>
         <h1 class="arena-title">One Pro vs. Everyone.</h1>
         <p class="arena-sub">Each challenger gets their own separate board as Black while the Pro battles every board at once.</p>
 
@@ -1806,7 +1813,7 @@
 
     <div class="lobby-ticker" style="margin-top: 0; flex-shrink: 0;">
       <span class="ticker-tag">LIVE</span>
-      <span id="ticker-text">Lobby open — waiting for players to claim their seats...</span>
+      <span id="ticker-text">Arena open — waiting for players to claim their seats...</span>
     </div>
   </div>
 
@@ -3672,7 +3679,7 @@
         (() => { const _e = document.getElementById('lobby-seat-count'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards} Seats Filled`; })();
         const initMins = Math.round((state.initialTimeSeconds || 300) / 60);
         const modeLabel = initMins <= 2 ? 'BULLET' : (initMins <= 5 ? 'BLITZ' : (initMins <= 15 ? 'RAPID' : 'CLASSICAL'));
-        (() => { const _e = document.getElementById('lobby-live-text'); if (_e) _e.textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `LOBBY OPEN • ${initMins}:00 ${modeLabel}`; })();
+        (() => { const _e = document.getElementById('lobby-live-text'); if (_e) _e.textContent = state.matchStarted ? `MATCH IN PROGRESS • ${initMins}:00 ${modeLabel}` : `ARENA OPEN • ${initMins}:00 ${modeLabel}`; })();
         (() => { const _e = document.getElementById('lobby-seat-count'); if (_e) _e.textContent = `${state.boards.length} / ${state.maxBoards} Active`; })();
         const emptyBoardsEl = document.getElementById('lobby-empty-boards');
         if (emptyBoardsEl) emptyBoardsEl.classList.toggle('hidden', state.boards.length > 0);

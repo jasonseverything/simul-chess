@@ -4265,6 +4265,14 @@
         if (hub) hub.classList.remove("hidden");
       });
 
+            socket.on("connect", () => {
+        socket.emit("clientHello");
+      });
+      if (socket.connected) socket.emit("clientHello");
+      window.addEventListener("pagehide", () => {
+        try { socket.disconnect(); } catch (e) {}
+      });
+
       socket.on("hubPulse", ({ onlineCount, roomCount, tickerMsg }) => {
         const onEl = document.getElementById("hub-stat-online");
         const arEl = document.getElementById("hub-stat-arenas");
