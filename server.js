@@ -330,6 +330,14 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   });
 
+  socket.on('toggleRoomVisibility', () => {
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.hostSocketId) return;
+    room.isPublic = !room.isPublic;
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    broadcastDirectory();
+  });
+
   socket.on('kickMember', ({ targetId } = {}) => {
     const room = getSocketRoom(socket);
     if (!room || socket.id !== room.hostSocketId) return;
