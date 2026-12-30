@@ -117,9 +117,10 @@ function getPublicRoomState(room) {
 function getPublicRoomsDirectory() {
   const list = [];
   for (const room of rooms.values()) {
-    if (!room.isPublic) continue;
     list.push({
-      code: room.code,
+      code: room.isPublic ? room.code : null,
+      roomId: room.code,
+      isPublic: room.isPublic,
       title: room.title,
       proTaken: room.proSocketId !== null,
       proName: room.proName,
@@ -245,8 +246,12 @@ io.on('connection', (socket) => {
     enterRoom(socket, room);
   });
 
-  socket.on('joinRoomByCode', ({ code } = {}) => {
+  socket.on('joinRoomByCode', ({ code, expectedRoomId } = {}) => {
     const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (expectedRoomId && cleanCode !== expectedRoomId) {
+      socket.emit('roomError', { message: `Incorrect code for that private party.` });
+      return;
+    }
     const room = rooms.get(cleanCode);
     if (!room) {
       socket.emit('roomError', { message: `Party "${cleanCode || '?'}" not found or expired.` });
