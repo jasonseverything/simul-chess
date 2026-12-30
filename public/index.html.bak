@@ -1386,19 +1386,7 @@
         margin-bottom: 0;
         padding: 18px 22px;
       }
-      #party-hub .hub-card:first-child {
-        justify-content: space-between;
-        padding: 24px 22px;
-        gap: 14px;
-        overflow-y: auto;
-      }
-      #party-hub .hub-card:first-child input {
-        padding: 13px 14px;
-        font-size: 14.5px;
-      }
-      #party-hub .hub-card:first-child .vis-opt-btn {
-        padding: 12px;
-      }
+      #party-hub .hub-card:first-child { overflow-y: auto; }
       #party-hub .hub-card:last-child {
         overflow-y: auto;
       }
@@ -1502,40 +1490,48 @@
 
   <div id="party-hub">
     <div class="hub-grid">
-      <div class="hub-card">
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <div class="live-pill"><span class="live-dot"></span><span>MULTI-PARTY ARENA</span></div>
-          <h1 class="arena-title" style="font-size:26px; margin:0;">Host or Join an Arena.</h1>
-          <p class="arena-sub" style="margin:0;">Enter your name, then create a public or private arena or click any active lobby on the right.</p>
-        </div>
-
-        <div>
-          <label class="field-label" for="hub-player-name">Your Name or Gamertag</label>
-          <input type="text" id="hub-player-name" placeholder="Type your name..." maxlength="15" />
-        </div>
-
-        <div>
-          <label class="field-label" for="party-title-input">Arena Name (Optional)</label>
-          <input type="text" id="party-title-input" placeholder="ex. Jason's Fun Play Island" maxlength="28" />
-        </div>
-
-        <div>
-          <span class="field-label">Room Visibility</span>
-          <div class="vis-toggle-row">
-            <button type="button" id="vis-public-btn" class="vis-opt-btn active">🌐 Public Room</button>
-            <button type="button" id="vis-private-btn" class="vis-opt-btn">🔒 Private (Code)</button>
+      <div style="display:flex; flex-direction:column; gap:14px; min-height:0; height:100%;">
+        <div class="hub-card" style="flex:1; justify-content:space-between; padding:18px 20px; gap:10px;">
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div class="live-pill"><span class="live-dot"></span><span>MULTI-PARTY ARENA</span></div>
+            <h1 class="arena-title" style="font-size:25px; margin:0;">Host or Join an Arena.</h1>
+            <p class="arena-sub" style="margin:0;">Enter your name, spin up a public or private room, or pick an active lobby on the right.</p>
           </div>
+
+          <div class="role-perks" style="margin:2px 0;">
+            <span class="perk-chip">♔ 1 Pro vs. Room</span>
+            <span class="perk-chip">⚡ Live Premoves</span>
+            <span class="perk-chip">🎙️ Voice & Chat</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <label class="field-label" for="hub-player-name" style="margin:0;">Your Name or Gamertag</label>
+            <input type="text" id="hub-player-name" placeholder="Type your name..." maxlength="15" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <label class="field-label" for="party-title-input" style="margin:0;">Arena Name (Optional)</label>
+            <input type="text" id="party-title-input" placeholder="ex. Jason's Fun Play Island" maxlength="28" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <span class="field-label" style="margin:0;">Room Visibility</span>
+            <div class="vis-toggle-row">
+              <button type="button" id="vis-public-btn" class="vis-opt-btn active">🌐 Public Room</button>
+              <button type="button" id="vis-private-btn" class="vis-opt-btn">🔒 Private (Code)</button>
+            </div>
+          </div>
+
+          <button type="button" id="create-party-btn" class="btn-pro" style="width:100%; padding:12px; font-size:15px; border-radius:11px;">+ Create Arena</button>
         </div>
 
-        <button type="button" id="create-party-btn" class="btn-pro" style="width:100%; padding:13px; font-size:15px; border-radius:11px;">+ Create Arena</button>
-
-        <div style="border-top:1px solid rgba(148,163,184,0.18); padding-top:12px;">
-          <label class="field-label" for="join-code-input">Have a 6-Character Code?</label>
+        <div class="hub-card" style="flex-shrink:0; padding:16px 20px; gap:8px;">
+          <label class="field-label" for="join-code-input" style="margin:0;">Have a 6-Character Invite Code?</label>
           <div class="code-join-row">
             <input type="text" id="join-code-input" placeholder="ABC123" maxlength="6" />
-            <button type="button" id="join-code-btn" class="btn-challenger" style="padding:11px 16px; border-radius:10px;">Join</button>
+            <button type="button" id="join-code-btn" class="btn-challenger" style="padding:11px 18px; border-radius:10px;">Join</button>
           </div>
-          <div id="party-hub-error" style="color:#f87171; font-size:12px; font-weight:700; margin-top:6px;" class="hidden"></div>
+          <div id="party-hub-error" style="color:#f87171; font-size:12px; font-weight:700;" class="hidden"></div>
         </div>
       </div>
 
