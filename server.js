@@ -31,7 +31,7 @@ function generateRoomCode() {
 
 function createRoom({ title, isPublic }) {
   const code = generateRoomCode();
-  const cleanTitle = String(title || '').trim().slice(0, 28) || `Party #${code}`;
+  const cleanTitle = String(title || '').trim().slice(0, 28) || `Arena #${code}`;
   const room = {
     code,
     title: cleanTitle,
@@ -217,7 +217,7 @@ function leaveCurrentRoom(socket) {
 
 function enterRoom(socket, room, memberName) {
   if (room.bannedIds && room.bannedIds.has(socket.id)) {
-    socket.emit('roomError', { message: 'You were kicked from this room by the host.' });
+    socket.emit('roomError', { message: 'You were removed from this Arena by the host.' });
     return;
   }
   leaveCurrentRoom(socket);
@@ -317,18 +317,18 @@ io.on('connection', (socket) => {
     room.hostSocketId = socket.id;
     enterRoom(socket, room, name);
     const hostLabel = String(name || 'Someone').trim() || 'Someone';
-    broadcastDirectory(room.isPublic ? `🌐 ${hostLabel} opened Public Arena "${room.title}" (${room.code})` : `🔒 ${hostLabel} opened a Private Arena`);
+    broadcastDirectory(room.isPublic ? `🌐 ${hostLabel} opened a public Arena "${room.title}" (${room.code})` : `🔒 ${hostLabel} opened a private Arena`);
   });
 
   socket.on('joinRoomByCode', ({ code, expectedRoomId, name } = {}) => {
     const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (expectedRoomId && cleanCode !== expectedRoomId) {
-      socket.emit('roomError', { message: `Incorrect code for that private party.` });
+      socket.emit('roomError', { message: `Incorrect invite code for that private Arena.` });
       return;
     }
     const room = rooms.get(cleanCode);
     if (!room) {
-      socket.emit('roomError', { message: `Party "${cleanCode || '?'}" not found or expired.` });
+      socket.emit('roomError', { message: `Arena "${cleanCode || '?'}" was not found or has expired.` });
       return;
     }
     if (name && isNameTakenInRoom(room, name, socket.id)) {
@@ -401,7 +401,7 @@ io.on('connection', (socket) => {
         }
         const targetSocket = io.sockets.sockets.get(targetId);
         if (targetSocket) {
-          targetSocket.emit('voiceForceMuted', { message: '🔇 You were voice-muted by the host.' });
+          targetSocket.emit('voiceForceMuted', { message: '🔇 You were muted in voice chat by the host.' });
         }
       }
     }
@@ -542,7 +542,7 @@ io.on('connection', (socket) => {
     const now = Date.now();
     const prev = chatCooldowns.get(socket.id);
     if (prev && now - prev.lastTs < 1200) {
-      socket.emit('chatRateLimited', { message: 'Slow down — wait 1s between messages.' });
+      socket.emit('chatRateLimited', { message: 'Slow down — please wait 1 second between messages.' });
       return;
     }
     if (prev && prev.lastText === cleanText && now - prev.lastTs < 4000) {
@@ -575,7 +575,7 @@ io.on('connection', (socket) => {
     const room = getSocketRoom(socket);
     if (!room) return;
     if (room.mutedChatIds.has(socket.id)) {
-      socket.emit('chatRateLimited', { message: '🔇 You were chat-muted by the host.' });
+      socket.emit('chatRateLimited', { message: '🔇 You were muted in chat by the host.' });
       return;
     }
     room.memberNames.set(socket.id, cleanSender);
@@ -589,7 +589,7 @@ io.on('connection', (socket) => {
     const room = getSocketRoom(socket);
     if (!room) return;
     if (room.mutedVoiceIds.has(socket.id)) {
-      socket.emit('voiceForceMuted', { message: '🔇 You were voice-muted by the host.' });
+      socket.emit('voiceForceMuted', { message: '🔇 You were muted in voice chat by the host.' });
       return;
     }
     const cleanName = String(name || '').trim().slice(0, 18);
