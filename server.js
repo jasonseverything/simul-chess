@@ -38,9 +38,11 @@ function generateRoomCode() {
   return code;
 }
 
-function createRoom({ title, isPublic }) {
+function createRoom({ title, isPublic, hostName }) {
   const code = generateRoomCode();
-  const cleanTitle = String(title || '').trim().slice(0, 28) || `Arena #${code}`;
+  const cleanHost = String(hostName || '').trim().slice(0, 15);
+  const defaultTitle = cleanHost ? `${cleanHost}'s Arena` : `Arena #${code}`;
+  const cleanTitle = String(title || '').trim().slice(0, 28) || defaultTitle;
   const room = {
     code,
     title: cleanTitle,
@@ -322,7 +324,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('createRoom', ({ title, isPublic, name } = {}) => {
-    const room = createRoom({ title, isPublic });
+    const room = createRoom({ title, isPublic, hostName: name });
     room.hostSocketId = socket.id;
     enterRoom(socket, room, name);
     const hostLabel = String(name || 'Someone').trim() || 'Someone';
