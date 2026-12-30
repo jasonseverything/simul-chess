@@ -4148,7 +4148,7 @@
         createBtn.onclick = () => {
           if (!requireHubName()) return;
           const title = document.getElementById("party-title-input")?.value.trim() || "";
-          socket.emit("createRoom", { title, isPublic: selectedPublic });
+          socket.emit("createRoom", { title, isPublic: selectedPublic , name: (document.getElementById("hub-player-name")?.value || "").trim() });
         };
       }
 
@@ -4207,6 +4207,8 @@
         if (pcObserverTarget) pcObserverTarget.classList.toggle("hidden", inLobbyHub);
         const arrowBtn = document.getElementById("mobile-arrow-btn");
         if (arrowBtn) arrowBtn.classList.toggle("hidden", inLobbyHub);
+        const rosterBtnSync = document.getElementById("pro-roster-btn");
+        if (rosterBtnSync) rosterBtnSync.classList.toggle("hidden", inLobbyHub);
       }
       if (hubObserverTarget && typeof MutationObserver !== "undefined") {
         new MutationObserver(syncPlayerCounterVis).observe(hubObserverTarget, { attributes: true, attributeFilter: ["class"] });
@@ -4316,7 +4318,7 @@
           const statusTxt = r.matchStarted ? "🔥 Live Match" : "🟢 Open Arena";
           const hostTxt = r.proTaken ? `<span class="inline-svg-piece" data-piece="K" style="width:13px; height:13px; display:inline-flex; vertical-align:-2px; margin-right:3px;"></span>${r.proName}` : "Open Pro Seat";
           const badgeHtml = r.isPublic
-            ? `<span class="room-pill-badge" style="margin-left:6px;">🌐 ${r.code}</span>`
+            ? `<span class="room-pill-badge" style="margin-left:6px;">🌐 Public</span>`
             : `<span class="room-pill-badge private-badge" style="margin-left:6px;">🔒 PRIVATE</span>`;
 
           left.innerHTML = `
