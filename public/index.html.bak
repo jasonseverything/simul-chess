@@ -1478,6 +1478,7 @@
     .hub-svg-piece[data-piece="p"] svg {
       filter: drop-shadow(0 0 9px rgba(96, 165, 250, 0.85)) drop-shadow(0 0 2px rgba(226, 232, 240, 0.9));
     }
+    #party-hub .perk-chip { justify-content: center; text-align: center; width: 100%; box-sizing: border-box; }
   </style>
 </head>
 <body>
@@ -1582,7 +1583,7 @@
             <p class="arena-sub" style="margin:0;">Enter your name, spin up a public or private room, or pick an active lobby on the right.</p>
           </div>
 
-          <div class="role-perks" style="margin:2px 0;">
+          <div class="role-perks" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; margin:2px 0;">
             <span class="perk-chip" style="display:inline-flex; align-items:center; gap:5px;"><span class="hub-svg-piece" data-piece="K" style="width:14px; height:14px; display:inline-flex;"></span> 1 Pro vs. Room</span>
             <span class="perk-chip">⚡ Live Premoves</span>
             <span class="perk-chip">🎙️ Voice &amp; Chat</span>

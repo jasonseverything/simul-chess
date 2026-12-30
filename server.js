@@ -69,7 +69,10 @@ function createBoard(room, id, name, socketId) {
   };
 }
 
+const legalMovesCache = new Map();
 function getLegalMovesMap(chess) {
+  const fen = chess.fen();
+  if (legalMovesCache.has(fen)) return legalMovesCache.get(fen);
   const map = {};
   for (const m of chess.moves({ verbose: true })) {
     if (!map[m.from]) map[m.from] = [];
@@ -77,6 +80,8 @@ function getLegalMovesMap(chess) {
       map[m.from].push({ to: m.to, captured: Boolean(m.captured), promotion: Boolean(m.promotion) });
     }
   }
+  if (legalMovesCache.size > 500) legalMovesCache.clear();
+  legalMovesCache.set(fen, map);
   return map;
 }
 
