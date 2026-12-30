@@ -235,7 +235,7 @@ function enterRoom(socket, room, memberName) {
   socket.join(room.code);
   pruneChatHistory(room);
   socket.emit('roomJoined', { code: room.code, title: room.title, isPublic: room.isPublic });
-  socket.emit('stateUpdate', getPublicRoomState(room));
+  io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   socket.emit('chatHistory', room.chatHistory);
   broadcastDirectory();
 }
