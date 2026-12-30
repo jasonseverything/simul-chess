@@ -1485,7 +1485,8 @@
     #mobile-arrow-btn.hidden { display: none !important; }
 
     @media (max-width: 720px) {
-      header .toolbar-group {
+      header .toolbar-group.hidden { display: none !important; }
+      header .toolbar-group:not(.hidden) {
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
