@@ -1510,7 +1510,7 @@
 
           <div style="display:flex; flex-direction:column; gap:5px;">
             <label class="field-label" for="party-title-input" style="margin:0;">Arena Name (Optional)</label>
-            <input type="text" id="party-title-input" placeholder="jason's diddy cage" maxlength="28" />
+            <input type="text" id="party-title-input" placeholder="e.g. jason's diddy cage" maxlength="28" />
           </div>
 
           <div style="display:flex; flex-direction:column; gap:5px;">
