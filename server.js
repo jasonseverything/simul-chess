@@ -12,6 +12,7 @@ app.use(express.static('public'));
 const MAX_BOARDS = 15;
 const CHAT_TTL_MS = 5 * 60 * 1000;
 const EMPTY_ROOM_TTL_MS = 3 * 60 * 1000;
+let globalChatHistory = [];
 
 const rooms = new Map(); // code -> room object
 const socketRoomMap = new Map(); // socket.id -> room code
@@ -226,6 +227,8 @@ setInterval(() => {
 setInterval(() => {
   const now = Date.now();
   let dirChanged = false;
+  const gCutoff = Date.now() - CHAT_TTL_MS;
+  globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > gCutoff);
   for (const [code, room] of rooms.entries()) {
     pruneChatHistory(room);
     if (room.clients.size === 0 && room.emptySince && now - room.emptySince >= EMPTY_ROOM_TTL_MS) {
@@ -238,6 +241,9 @@ setInterval(() => {
 
 io.on('connection', (socket) => {
   socket.emit('publicRoomsList', getPublicRoomsDirectory());
+  const connCutoff = Date.now() - CHAT_TTL_MS;
+  globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > connCutoff);
+  socket.emit('globalChatHistory', globalChatHistory);
 
   socket.on('listPublicRooms', () => {
     socket.emit('publicRoomsList', getPublicRoomsDirectory());
@@ -379,21 +385,33 @@ io.on('connection', (socket) => {
     broadcastDirectory();
   });
 
-  socket.on('chatMessage', ({ text, sender, roleTag } = {}) => {
-    const room = getSocketRoom(socket);
-    if (!room) return;
+  socket.on('chatMessage', ({ text, sender, roleTag, channel } = {}) => {
     const cleanText = String(text || '').trim().slice(0, 140);
     if (!cleanText) return;
     const cleanSender = String(sender || '').trim().slice(0, 18);
     if (!cleanSender || cleanSender.toLowerCase() === 'spectator') return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
+    const targetChannel = channel === 'global' ? 'global' : 'room';
     const msgObj = {
       id: Date.now() + Math.random(),
+      channel: targetChannel,
       sender: cleanSender,
       roleTag: validTag,
       text: cleanText,
       ts: Date.now()
     };
+
+    if (targetChannel === 'global') {
+      const cutoff = Date.now() - CHAT_TTL_MS;
+      globalChatHistory = globalChatHistory.filter(m => (m.ts || 0) > cutoff);
+      globalChatHistory.push(msgObj);
+      if (globalChatHistory.length > 100) globalChatHistory.shift();
+      io.emit('globalChatBroadcast', msgObj);
+      return;
+    }
+
+    const room = getSocketRoom(socket);
+    if (!room) return;
     pruneChatHistory(room);
     room.chatHistory.push(msgObj);
     if (room.chatHistory.length > 100) room.chatHistory.shift();

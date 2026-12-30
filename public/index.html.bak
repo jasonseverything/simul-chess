@@ -2804,6 +2804,16 @@
 
     async function joinVoiceChat() {
       if (inVoice) return;
+      const hubEl = document.getElementById('party-hub');
+      if (hubEl && !hubEl.classList.contains('hidden')) {
+        const errEl = document.getElementById('party-hub-error');
+        if (errEl) {
+          errEl.textContent = 'Create or enter an Arena first to use Voice Chat!';
+          errEl.classList.remove('hidden');
+          setTimeout(() => errEl.classList.add('hidden'), 3500);
+        }
+        return;
+      }
       const ident = resolveVoiceIdentity();
       if (!ident) return;
       try {
@@ -2830,6 +2840,7 @@
     function leaveVoiceChat() {
       if (!inVoice) return;
       inVoice = false;
+      voiceRosterData = [];
       stopLocalSpeakingDetector();
       socket.emit('voiceLeave');
       Object.keys(peerConnections).forEach(cleanupPeer);
