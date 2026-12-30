@@ -1483,6 +1483,18 @@
     #board-count.hidden { display: none !important; }
     #player-counter.hidden { display: none !important; }
     #mobile-arrow-btn.hidden { display: none !important; }
+
+    @media (max-width: 720px) {
+      header .toolbar-group {
+        justify-content: center !important;
+        gap: 8px !important;
+        width: auto !important;
+      }
+      header > div:last-child {
+        justify-content: center !important;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
