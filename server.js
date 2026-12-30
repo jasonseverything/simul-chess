@@ -17,6 +17,8 @@ let globalChatHistory = [];
 const rooms = new Map(); // code -> room object
 const socketRoomMap = new Map(); // socket.id -> room code
 const chatCooldowns = new Map(); // socket.id -> { lastTs, lastText }
+const supporterSockets = new Set();
+const SUPPORTER_CODE = 'SUPPORTER2026';
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -109,7 +111,7 @@ function getPublicRoomState(room) {
       const isPro = cid === room.proSocketId;
       const role = isPro ? 'pro' : (board ? 'challenger' : 'spectator');
       const name = isPro ? room.proName : (board ? board.challengerName : (room.memberNames.get(cid) || 'Guest'));
-      return { id: cid, name, role, isHost: cid === room.hostSocketId, chatMuted: room.mutedChatIds.has(cid), voiceMuted: room.mutedVoiceIds.has(cid), boardId: board ? board.id : null };
+      return { id: cid, name, role, isHost: cid === room.hostSocketId, isSupporter: supporterSockets.has(cid), chatMuted: room.mutedChatIds.has(cid), voiceMuted: room.mutedVoiceIds.has(cid), boardId: board ? board.id : null };
     }),
     boards: room.boards.map(b => ({
       id: b.id,
@@ -271,6 +273,18 @@ io.on('connection', (socket) => {
 
   socket.on('listPublicRooms', () => {
     socket.emit('publicRoomsList', getPublicRoomsDirectory());
+  });
+
+  socket.on('redeemSupporterCode', ({ code } = {}) => {
+    const clean = String(code || '').trim().toUpperCase();
+    if (clean !== SUPPORTER_CODE) {
+      socket.emit('supporterResult', { ok: false, message: 'Invalid Supporter code.' });
+      return;
+    }
+    supporterSockets.add(socket.id);
+    socket.emit('supporterResult', { ok: true, message: '✨ VIP Supporter Perks Unlocked!' });
+    const room = getSocketRoom(socket);
+    if (room) io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
   });
 
   socket.on('createRoom', ({ title, isPublic, name } = {}) => {
@@ -491,6 +505,7 @@ io.on('connection', (socket) => {
       channel: targetChannel,
       sender: cleanSender,
       roleTag: validTag,
+      isSupporter: supporterSockets.has(socket.id),
       text: cleanText,
       ts: Date.now()
     };
@@ -600,6 +615,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     chatCooldowns.delete(socket.id);
+    supporterSockets.delete(socket.id);
     leaveCurrentRoom(socket);
   });
 });

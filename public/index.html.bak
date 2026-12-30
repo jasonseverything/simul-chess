@@ -1460,7 +1460,7 @@
           <button type="button" id="voice-mic-btn" class="success" style="padding:5px 9px !important; font-size:12px;" title="Mute / Unmute Mic"><span class="voice-live-dot"></span> Mic On</button>
           <button type="button" id="voice-leave-btn" class="danger" style="padding:5px 8px !important; font-size:12px;" title="Leave Voice">✕</button>
         </div>
-        <button type="button" id="pro-roster-btn" class="secondary hidden" title="Host: View &amp; Kick Anyone in Room">👥 Roster</button>
+        <button type="button" id="pro-roster-btn" class="secondary hidden" title="View Everyone in Room">👥 Roster</button>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
       </div>
 
@@ -4123,7 +4123,7 @@
         <span style="font-size:15px; font-weight:900; color:#f8fafc;">👥 Room Roster (<span id="roster-total-count">0</span>)</span>
         <button type="button" id="pro-roster-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
       </div>
-      <div style="font-size:12px; color:#94a3b8;">Host Controls: Kick any Challenger or Spectator from this room.</div>
+      <div style="font-size:12px; color:#94a3b8;">Everyone currently in this arena (Host can mute or kick).</div>
       <div id="pro-roster-list" style="overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
     </div>
   </div>
@@ -4237,9 +4237,8 @@
         if (st) latestState = st;
         const btn = document.getElementById("pro-roster-btn");
         if (btn && st) {
-          const amHost = isRoomHost(st);
-          btn.classList.toggle("hidden", !amHost);
-          if (amHost && Array.isArray(st.members)) {
+          btn.classList.remove("hidden");
+          if (Array.isArray(st.members)) {
             btn.textContent = `👥 Roster (${st.members.length})`;
           }
         }
