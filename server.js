@@ -220,7 +220,15 @@ function enterRoom(socket, room, memberName) {
     return;
   }
   leaveCurrentRoom(socket);
-  if (memberName) room.memberNames.set(socket.id, String(memberName).trim().slice(0, 18));
+  const cleanMemberName = String(memberName || '').trim().slice(0, 18);
+  if (cleanMemberName) {
+    room.memberNames.set(socket.id, cleanMemberName);
+  } else {
+    let guestNum = 1;
+    const existing = new Set(Array.from(room.memberNames.values()).map(n => n.toLowerCase()));
+    while (existing.has(`guest #${guestNum}`)) guestNum++;
+    room.memberNames.set(socket.id, `Guest #${guestNum}`);
+  }
   room.emptySince = null;
   room.clients.add(socket.id);
   socketRoomMap.set(socket.id, room.code);
