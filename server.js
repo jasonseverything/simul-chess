@@ -38,10 +38,13 @@ function createRoom({ title, isPublic }) {
     initialTimeSeconds: 300,
     matchStarted: false,
     boards: [],
+    hostSocketId: null,
     proSocketId: null,
     proName: 'THE PRO',
     chatHistory: [],
     clients: new Set(),
+    memberNames: new Map(), // socketId -> string
+    bannedIds: new Set(),
     voicePeers: new Map(),
     emptySince: null
   };
@@ -95,9 +98,17 @@ function getPublicRoomState(room) {
     isPublic: room.isPublic,
     matchStarted: room.matchStarted,
     maxBoards: MAX_BOARDS,
+    hostId: room.hostSocketId,
     proTaken: room.proSocketId !== null,
     proName: room.proName,
     initialTimeSeconds: room.initialTimeSeconds,
+    members: Array.from(room.clients).map(cid => {
+      const board = room.boards.find(b => b.challengerSocketId === cid);
+      const isPro = cid === room.proSocketId;
+      const role = isPro ? 'pro' : (board ? 'challenger' : 'spectator');
+      const name = isPro ? room.proName : (board ? board.challengerName : (room.memberNames.get(cid) || 'Guest'));
+      return { id: cid, name, role, isHost: cid === room.hostSocketId, boardId: board ? board.id : null };
+    }),
     boards: room.boards.map(b => ({
       id: b.id,
       fen: b.chess.fen(),
@@ -162,6 +173,11 @@ function leaveCurrentRoom(socket) {
   if (!room) return;
 
   room.clients.delete(socket.id);
+  room.memberNames.delete(socket.id);
+  if (room.hostSocketId === socket.id) {
+    const nextClient = room.clients.values().next().value || null;
+    room.hostSocketId = nextClient;
+  }
   if (room.voicePeers.delete(socket.id)) {
     socket.to(code).emit('voicePeerLeft', socket.id);
     broadcastVoiceRoster(room);
@@ -186,8 +202,13 @@ function leaveCurrentRoom(socket) {
   broadcastDirectory();
 }
 
-function enterRoom(socket, room) {
+function enterRoom(socket, room, memberName) {
+  if (room.bannedIds && room.bannedIds.has(socket.id)) {
+    socket.emit('roomError', { message: 'You were kicked from this room by the host.' });
+    return;
+  }
   leaveCurrentRoom(socket);
+  if (memberName) room.memberNames.set(socket.id, String(memberName).trim().slice(0, 18));
   room.emptySince = null;
   room.clients.add(socket.id);
   socketRoomMap.set(socket.id, room.code);
@@ -250,12 +271,13 @@ io.on('connection', (socket) => {
     socket.emit('publicRoomsList', getPublicRoomsDirectory());
   });
 
-  socket.on('createRoom', ({ title, isPublic } = {}) => {
+  socket.on('createRoom', ({ title, isPublic, name } = {}) => {
     const room = createRoom({ title, isPublic });
-    enterRoom(socket, room);
+    room.hostSocketId = socket.id;
+    enterRoom(socket, room, name);
   });
 
-  socket.on('joinRoomByCode', ({ code, expectedRoomId } = {}) => {
+  socket.on('joinRoomByCode', ({ code, expectedRoomId, name } = {}) => {
     const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (expectedRoomId && cleanCode !== expectedRoomId) {
       socket.emit('roomError', { message: `Incorrect code for that private party.` });
@@ -266,7 +288,39 @@ io.on('connection', (socket) => {
       socket.emit('roomError', { message: `Party "${cleanCode || '?'}" not found or expired.` });
       return;
     }
-    enterRoom(socket, room);
+    enterRoom(socket, room, name);
+  });
+
+  socket.on('setMemberName', ({ name } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room) return;
+    const clean = String(name || '').trim().slice(0, 18);
+    if (clean) {
+      room.memberNames.set(socket.id, clean);
+      io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+    }
+  });
+
+  socket.on('kickMember', ({ targetId } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.hostSocketId) return;
+    if (!targetId || targetId === socket.id || !room.clients.has(targetId)) return;
+    room.bannedIds.add(targetId);
+    const targetSocket = io.sockets.sockets.get(targetId);
+    if (targetSocket) {
+      leaveCurrentRoom(targetSocket);
+      targetSocket.emit('kickedFromRoom');
+    } else {
+      room.clients.delete(targetId);
+      room.memberNames.delete(targetId);
+      const bIdx = room.boards.findIndex(b => b.challengerSocketId === targetId);
+      if (bIdx !== -1) {
+        room.boards.splice(bIdx, 1);
+        io.to(room.code).emit('rebuildBoards');
+      }
+      io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+      broadcastDirectory();
+    }
   });
 
   socket.on('leaveRoom', () => {
@@ -373,7 +427,7 @@ io.on('connection', (socket) => {
 
   socket.on('kickBoard', ({ boardId } = {}) => {
     const room = getSocketRoom(socket);
-    if (!room || socket.id !== room.proSocketId) return;
+    if (!room || socket.id !== room.hostSocketId) return;
     const idx = room.boards.findIndex(b => b.id === boardId);
     if (idx === -1) return;
     const kicked = room.boards[idx];
@@ -424,6 +478,7 @@ io.on('connection', (socket) => {
 
     const room = getSocketRoom(socket);
     if (!room) return;
+    room.memberNames.set(socket.id, cleanSender);
     pruneChatHistory(room);
     room.chatHistory.push(msgObj);
     if (room.chatHistory.length > 100) room.chatHistory.shift();
@@ -437,6 +492,7 @@ io.on('connection', (socket) => {
     if (!cleanName) return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
     const existingIds = Array.from(room.voicePeers.keys()).filter(id => id !== socket.id);
+    room.memberNames.set(socket.id, cleanName);
     room.voicePeers.set(socket.id, { name: cleanName, roleTag: validTag, speaking: false });
     socket.emit('voiceExistingPeers', existingIds);
     socket.to(room.code).emit('voicePeerJoined', socket.id);

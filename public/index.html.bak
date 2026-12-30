@@ -1498,6 +1498,7 @@
         </div>
 
         <div class="toolbar-group" title="Match Controls">
+          <button type="button" id="pro-roster-btn" class="secondary" title="View & Kick Players or Spectators">👥 Roster</button>
           <button id="start-btn" class="success">▶ Start Clocks</button>
           <button id="reset-btn" class="danger">Reset</button>
         </div>
@@ -1745,6 +1746,7 @@
     <div id="global-chat-messages" class="hidden" style="flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
       <div style="color:#64748b; font-size:12px; text-align:center; margin-top:12px;">Welcome to Global Chat (no pop-ups)!</div>
     </div>
+    <div id="chat-rate-warn" class="hidden" style="padding:4px 10px; font-size:11px; font-weight:700; color:#fbbf24; background:rgba(245,158,11,0.14); border-top:1px solid rgba(245,158,11,0.3); text-align:center;"></div>
     <form id="chat-form" class="chat-form">
       <input type="text" id="chat-input" placeholder="Message Room Chat..." maxlength="140" autocomplete="off" /><span id="chat-char-count" style="font-size:10px; color:#64748b; align-self:center; min-width:34px; text-align:right; font-family:monospace;">0/140</span>
       <button type="submit" class="success">Send</button>
@@ -2342,7 +2344,7 @@
         card.className = 'board-card';
         card.id = `card-${id}`;
         card.innerHTML = `
-          <div class="card-header"><span class="player-label"><button class="kick-btn" onclick="triggerKick(${id})" title="Kick / Free Seat">✕</button><span id="p-name-${id}"></span><span id="p-bmat-${id}" class="mat-bar"></span></span><span id="p-bclock-${id}" class="clock">05:00</span></div>
+          <div class="card-header"><span class="player-label"><button class="kick-btn" onclick="triggerKick(${id})" title="Kick / Free Seat">✕</button><span id="p-name-${id}"></span><span id="p-bmat-${id}" class="mat-bar"></span></span><div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;"><button type="button" id="p-kick-${id}" class="danger" style="padding:3px 7px; font-size:11px;" title="Kick Challenger">🚫 Kick</button><span id="p-bclock-${id}" class="clock">05:00</span></div></div>
           <div class="board-stage">
             <div id="board-${id}" class="chess-grid"></div>
             <div id="p-gameover-${id}" class="gameover-banner hidden"><div id="p-gameover-text-${id}" class="gameover-pill"></div></div>
@@ -2356,6 +2358,8 @@
         `;
         proGrid.appendChild(card);
       }
+      const kickBtn = card.querySelector(`#p-kick-${id}`);
+      if (kickBtn) kickBtn.onclick = () => socket.emit('kickBoard', { boardId: id });
       return card;
     }
 
@@ -4083,6 +4087,138 @@
       const urlRoom = params.get("room");
       if (urlRoom) {
         socket.emit("joinRoomByCode", { code: urlRoom });
+      }
+    })();
+  </script>
+
+  <script id="anti-grief-script">
+    (function () {
+      let warnTimer = null;
+      socket.on("chatRateLimited", ({ message }) => {
+        const el = document.getElementById("chat-rate-warn");
+        if (!el) return;
+        el.textContent = message || "Slow down!";
+        el.classList.remove("hidden");
+        if (warnTimer) clearTimeout(warnTimer);
+        warnTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+      });
+
+      socket.on("kickedToLobby", () => {
+        if (typeof returnSelfToLobby === "function") returnSelfToLobby();
+        const ticker = document.getElementById("ticker-text");
+        if (ticker) ticker.textContent = "🚫 You were removed from the match by the host.";
+      });
+    })();
+  </script>
+
+  <div id="pro-roster-modal" class="hidden" style="position:fixed; inset:0; z-index:520; background:rgba(6,10,20,0.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div style="width:100%; max-width:440px; max-height:80dvh; background:linear-gradient(180deg, rgba(30,41,59,0.98) 0%, rgba(15,23,42,0.99) 100%); border:1px solid #475569; border-radius:18px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:15px; font-weight:900; color:#f8fafc;">👥 Room Roster (<span id="roster-total-count">0</span>)</span>
+        <button type="button" id="pro-roster-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
+      </div>
+      <div style="font-size:12px; color:#94a3b8;">Kick any Challenger or Spectator from this room (also removes them from voice &amp; chat).</div>
+      <div id="pro-roster-list" style="overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
+    </div>
+  </div>
+
+  <script id="pro-roster-script">
+    (function () {
+      const rosterBtn = document.getElementById("pro-roster-btn");
+      const rosterModal = document.getElementById("pro-roster-modal");
+      const rosterClose = document.getElementById("pro-roster-close");
+      const rosterListEl = document.getElementById("pro-roster-list");
+      const rosterCountEl = document.getElementById("roster-total-count");
+
+      function renderRosterModal() {
+        if (!rosterListEl || !rosterCountEl) return;
+        const members = (latestState && Array.isArray(latestState.members)) ? latestState.members : [];
+        rosterCountEl.textContent = String(members.length);
+        rosterListEl.innerHTML = "";
+
+        if (members.length === 0) {
+          rosterListEl.innerHTML = "<div style="color:#64748b; font-size:12px; text-align:center; padding:16px;">No members in room.</div>";
+          return;
+        }
+
+        members.forEach(m => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px;";
+
+          const left = document.createElement("div");
+          left.style.cssText = "display:flex; align-items:center; gap:8px; min-width:0;";
+          const badgeColor = m.role === "pro" ? "#fbbf24" : (m.role === "challenger" ? "#60a5fa" : "#94a3b8");
+          const roleLabel = m.role === "pro" ? "♔ PRO" : (m.role === "challenger" ? `♟️ Board #${(m.boardId ?? 0) + 1}` : "👁️ Spectator");
+          left.innerHTML = `<span style="font-weight:800; font-size:13px; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${m.name}</span><span style="font-size:11px; font-weight:800; color:${badgeColor}; background:rgba(30,41,59,0.9); border:1px solid #334155; padding:2px 7px; border-radius:999px; flex-shrink:0;">${roleLabel}</span>`;
+          row.appendChild(left);
+
+          if (m.id !== socket.id && role === "pro") {
+            const kBtn = document.createElement("button");
+            kBtn.type = "button";
+            kBtn.className = "danger";
+            kBtn.style.cssText = "padding:5px 10px; font-size:11.5px; flex-shrink:0;";
+            kBtn.textContent = "🚫 Kick";
+            kBtn.onclick = () => socket.emit("kickMember", { targetId: m.id });
+            row.appendChild(kBtn);
+          }
+
+          rosterListEl.appendChild(row);
+        });
+      }
+
+      if (rosterBtn && rosterModal) {
+        rosterBtn.onclick = () => {
+          renderRosterModal();
+          rosterModal.classList.remove("hidden");
+        };
+      }
+      if (rosterClose && rosterModal) {
+        rosterClose.onclick = () => rosterModal.classList.add("hidden");
+        rosterModal.onclick = (e) => {
+          if (e.target.id === "pro-roster-modal") rosterModal.classList.add("hidden");
+        };
+      }
+
+      socket.on("stateUpdate", (st) => {
+        const btn = document.getElementById("pro-roster-btn");
+        if (btn && st && Array.isArray(st.members)) {
+          btn.textContent = `👥 Roster (${st.members.length})`;
+        }
+        if (rosterModal && !rosterModal.classList.contains("hidden")) {
+          renderRosterModal();
+        }
+      });
+
+      socket.on("kickedFromRoom", () => {
+        if (typeof leaveVoiceChat === "function") leaveVoiceChat();
+        if (typeof returnSelfToLobby === "function") returnSelfToLobby();
+        const lobby = document.getElementById("lobby");
+        const hub = document.getElementById("party-hub");
+        if (lobby) lobby.classList.add("hidden");
+        if (hub) hub.classList.remove("hidden");
+        try { window.history.replaceState({}, "", "/"); } catch (e) {}
+        const errEl = document.getElementById("party-hub-error");
+        if (errEl) {
+          errEl.textContent = "🚫 You were kicked from that room by the host.";
+          errEl.classList.remove("hidden");
+          setTimeout(() => errEl.classList.add("hidden"), 4500);
+        }
+      });
+
+      // Pass player name when creating or joining a room so spectators show their real name immediately
+      const origCreate = document.getElementById("create-party-btn");
+      if (origCreate) {
+        origCreate.addEventListener("click", () => {
+          const n = document.getElementById("hub-player-name")?.value.trim();
+          if (n) setTimeout(() => socket.emit("setMemberName", { name: n }), 120);
+        });
+      }
+      const origJoinCode = document.getElementById("join-code-btn");
+      if (origJoinCode) {
+        origJoinCode.addEventListener("click", () => {
+          const n = document.getElementById("hub-player-name")?.value.trim();
+          if (n) setTimeout(() => socket.emit("setMemberName", { name: n }), 120);
+        });
       }
     })();
   </script>

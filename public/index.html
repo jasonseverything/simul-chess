@@ -1459,6 +1459,7 @@
           <button type="button" id="voice-mic-btn" class="success" style="padding:5px 9px !important; font-size:12px;" title="Mute / Unmute Mic"><span class="voice-live-dot"></span> Mic On</button>
           <button type="button" id="voice-leave-btn" class="danger" style="padding:5px 8px !important; font-size:12px;" title="Leave Voice">✕</button>
         </div>
+        <button type="button" id="pro-roster-btn" class="secondary hidden" title="Host: View &amp; Kick Anyone in Room">👥 Roster</button>
         <button id="mute-btn" class="secondary" title="Toggle Sound">🔊</button>
       </div>
 
@@ -1623,7 +1624,7 @@
                 <div id="pro-queen-icon" class="big-role-logo"></div>
                 <div>
                   <div class="role-box-title">The Pro</div>
-                  <div class="role-box-tag">White Pieces • Host</div>
+                  <div class="role-box-tag">White Pieces • Boss</div>
                 </div>
               </div>
               <p class="role-box-desc">Command White across every active board simultaneously and take on the entire room.</p>
@@ -2358,7 +2359,10 @@
         proGrid.appendChild(card);
       }
       const kickBtn = card.querySelector(`#p-kick-${id}`);
-      if (kickBtn) kickBtn.onclick = () => socket.emit('kickBoard', { boardId: id });
+      if (kickBtn) {
+        kickBtn.classList.toggle('hidden', !(latestState && latestState.hostId === socket.id));
+        kickBtn.onclick = () => socket.emit('kickBoard', { boardId: id });
+      }
       return card;
     }
 
@@ -4107,6 +4111,151 @@
         const ticker = document.getElementById("ticker-text");
         if (ticker) ticker.textContent = "🚫 You were removed from the match by the host.";
       });
+    })();
+  </script>
+
+  <div id="pro-roster-modal" class="hidden" style="position:fixed; inset:0; z-index:520; background:rgba(6,10,20,0.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div style="width:100%; max-width:440px; max-height:80dvh; background:linear-gradient(180deg, rgba(30,41,59,0.98) 0%, rgba(15,23,42,0.99) 100%); border:1px solid #475569; border-radius:18px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:15px; font-weight:900; color:#f8fafc;">👥 Room Roster (<span id="roster-total-count">0</span>)</span>
+        <button type="button" id="pro-roster-close" class="secondary" style="padding:4px 10px; font-size:12px;">✕</button>
+      </div>
+      <div style="font-size:12px; color:#94a3b8;">Host Controls: Kick any Challenger or Spectator from this room.</div>
+      <div id="pro-roster-list" style="overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px;"></div>
+    </div>
+  </div>
+
+  <script id="pro-roster-script">
+    (function () {
+      const rosterBtn = document.getElementById("pro-roster-btn");
+      const rosterModal = document.getElementById("pro-roster-modal");
+      const rosterClose = document.getElementById("pro-roster-close");
+      const rosterListEl = document.getElementById("pro-roster-list");
+      const rosterCountEl = document.getElementById("roster-total-count");
+
+      function isRoomHost(st) {
+        return Boolean(st && st.hostId && st.hostId === socket.id);
+      }
+
+      function renderRosterModal() {
+        if (!rosterListEl || !rosterCountEl) return;
+        const members = (latestState && Array.isArray(latestState.members)) ? latestState.members : [];
+        const amHost = isRoomHost(latestState);
+        rosterCountEl.textContent = String(members.length);
+        rosterListEl.innerHTML = "";
+
+        if (members.length === 0) {
+          const emptyDiv = document.createElement("div");
+          emptyDiv.style.cssText = "color:#64748b; font-size:12px; text-align:center; padding:16px;";
+          emptyDiv.textContent = "No members in room.";
+          rosterListEl.appendChild(emptyDiv);
+          return;
+        }
+
+        members.forEach(m => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px;";
+
+          const left = document.createElement("div");
+          left.style.cssText = "display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:wrap;";
+
+          const nameEl = document.createElement("span");
+          nameEl.style.cssText = "font-weight:800; font-size:13px; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+          nameEl.textContent = m.name;
+          left.appendChild(nameEl);
+
+          if (m.isHost) {
+            const hostBadge = document.createElement("span");
+            hostBadge.style.cssText = "font-size:10.5px; font-weight:800; color:#34d399; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.4); padding:2px 7px; border-radius:999px;";
+            hostBadge.textContent = "★ HOST";
+            left.appendChild(hostBadge);
+          }
+
+          const roleBadge = document.createElement("span");
+          const badgeColor = m.role === "pro" ? "#fbbf24" : (m.role === "challenger" ? "#60a5fa" : "#94a3b8");
+          roleBadge.style.cssText = `font-size:11px; font-weight:800; color:${badgeColor}; background:rgba(30,41,59,0.9); border:1px solid #334155; padding:2px 7px; border-radius:999px;`;
+          roleBadge.textContent = m.role === "pro" ? "♔ PRO" : (m.role === "challenger" ? `♟️ Board #${(m.boardId ?? 0) + 1}` : "👁️ Spectator");
+          left.appendChild(roleBadge);
+
+          row.appendChild(left);
+
+          if (amHost && m.id !== socket.id) {
+            const kBtn = document.createElement("button");
+            kBtn.type = "button";
+            kBtn.className = "danger";
+            kBtn.style.cssText = "padding:5px 10px; font-size:11.5px; flex-shrink:0;";
+            kBtn.textContent = "🚫 Kick";
+            kBtn.onclick = () => socket.emit("kickMember", { targetId: m.id });
+            row.appendChild(kBtn);
+          }
+
+          rosterListEl.appendChild(row);
+        });
+      }
+
+      if (rosterBtn && rosterModal) {
+        rosterBtn.onclick = () => {
+          renderRosterModal();
+          rosterModal.classList.remove("hidden");
+        };
+      }
+      if (rosterClose && rosterModal) {
+        rosterClose.onclick = () => rosterModal.classList.add("hidden");
+        rosterModal.onclick = (e) => {
+          if (e.target.id === "pro-roster-modal") rosterModal.classList.add("hidden");
+        };
+      }
+
+      socket.on("stateUpdate", (st) => {
+        const btn = document.getElementById("pro-roster-btn");
+        if (btn && st) {
+          const amHost = isRoomHost(st);
+          btn.classList.toggle("hidden", !amHost);
+          if (amHost && Array.isArray(st.members)) {
+            btn.textContent = `👥 Roster (${st.members.length})`;
+          }
+        }
+        if (rosterModal && !rosterModal.classList.contains("hidden")) {
+          renderRosterModal();
+        }
+      });
+
+      socket.on("leftRoom", () => {
+        const btn = document.getElementById("pro-roster-btn");
+        if (btn) btn.classList.add("hidden");
+        if (rosterModal) rosterModal.classList.add("hidden");
+      });
+
+      socket.on("kickedFromRoom", () => {
+        if (typeof leaveVoiceChat === "function") leaveVoiceChat();
+        if (typeof returnSelfToLobby === "function") returnSelfToLobby();
+        const lobby = document.getElementById("lobby");
+        const hub = document.getElementById("party-hub");
+        if (lobby) lobby.classList.add("hidden");
+        if (hub) hub.classList.remove("hidden");
+        try { window.history.replaceState({}, "", "/"); } catch (e) {}
+        const errEl = document.getElementById("party-hub-error");
+        if (errEl) {
+          errEl.textContent = "🚫 You were kicked from that room by the host.";
+          errEl.classList.remove("hidden");
+          setTimeout(() => errEl.classList.add("hidden"), 4500);
+        }
+      });
+
+      const origCreate = document.getElementById("create-party-btn");
+      if (origCreate) {
+        origCreate.addEventListener("click", () => {
+          const n = document.getElementById("hub-player-name")?.value.trim();
+          if (n) setTimeout(() => socket.emit("setMemberName", { name: n }), 120);
+        });
+      }
+      const origJoinCode = document.getElementById("join-code-btn");
+      if (origJoinCode) {
+        origJoinCode.addEventListener("click", () => {
+          const n = document.getElementById("hub-player-name")?.value.trim();
+          if (n) setTimeout(() => socket.emit("setMemberName", { name: n }), 120);
+        });
+      }
     })();
   </script>
 </body>
