@@ -176,7 +176,9 @@ function leaveCurrentRoom(socket) {
     }
   }
   if (room.clients.size === 0) {
-    room.emptySince = Date.now();
+    rooms.delete(code);
+    broadcastDirectory();
+    return;
   }
   io.to(code).emit('stateUpdate', getPublicRoomState(room));
   broadcastDirectory();

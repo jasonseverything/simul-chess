@@ -1231,34 +1231,36 @@
       }
     }
 
-    /* --- Party Hub Home Screen --- */
+    /* --- Party Hub Home Screen (Matches Arena Size) --- */
     #party-hub {
-      max-width: 1120px;
-      margin: 22px auto;
-      background: rgba(15, 23, 42, 0.62);
+      max-width: 1380px;
+      margin: 18px auto;
+      background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 22px;
-      padding: 26px;
+      padding: 24px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       position: relative;
       z-index: 10;
     }
     .hub-grid {
       display: grid;
-      grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
       gap: 24px;
-      align-items: start;
+      align-items: stretch;
+      height: 100%;
     }
     .hub-card {
-      background: rgba(11, 17, 32, 0.58);
+      background: rgba(11, 17, 32, 0.52);
       border: 1px solid #334155;
       border-radius: 16px;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      min-height: 0;
     }
     .vis-toggle-row {
       display: grid;
@@ -1285,10 +1287,10 @@
       display: flex;
       gap: 8px;
     }
-    .code-join-row input {
+    .code-join-row input, .modal-code-input {
       flex: 1;
       text-transform: uppercase;
-      letter-spacing: 2px;
+      letter-spacing: 2.5px;
       font-weight: 800;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       padding: 11px 12px;
@@ -1307,11 +1309,18 @@
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid #334155;
       border-radius: 14px;
+      cursor: pointer;
       transition: border-color 0.15s ease, transform 0.15s ease;
     }
     .public-room-row:hover {
       border-color: #3b82f6;
       transform: translateY(-1px);
+    }
+    .public-room-row.private-row {
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .public-room-row.private-row:hover {
+      border-color: #f59e0b;
     }
     .room-pill-badge {
       display: inline-flex;
@@ -1326,7 +1335,52 @@
       font-weight: 800;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    @media (max-width: 820px) {
+    .room-pill-badge.private-badge {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    #private-code-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(6, 10, 20, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .private-modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 901px) {
+      #party-hub {
+        height: calc(100dvh - 98px);
+        min-height: 0;
+        margin-top: 8px;
+        margin-bottom: 0;
+        padding: 18px 22px;
+      }
+      #party-hub .hub-card:first-child {
+        justify-content: space-between;
+        overflow-y: auto;
+      }
+      #party-hub .hub-card:last-child {
+        overflow-y: auto;
+      }
+    }
+    @media (max-width: 900px) {
       .hub-grid { grid-template-columns: minmax(0, 1fr); }
       #party-hub { padding: 16px; margin: 12px; }
     }
@@ -1426,12 +1480,19 @@
   <div id="party-hub">
     <div class="hub-grid">
       <div class="hub-card">
-        <div class="live-pill"><span class="live-dot"></span><span>MULTI-PARTY ARENA</span></div>
-        <h1 class="arena-title" style="font-size:26px; margin:0;">Host or Join an Arena.</h1>
-        <p class="arena-sub" style="margin:0;">Create a public room for anyone to join, or spin up a private room with an invite code.</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="live-pill"><span class="live-dot"></span><span>MULTI-PARTY ARENA</span></div>
+          <h1 class="arena-title" style="font-size:26px; margin:0;">Host or Join an Arena.</h1>
+          <p class="arena-sub" style="margin:0;">Enter your name, then create a public or private arena or click any active lobby on the right.</p>
+        </div>
 
         <div>
-          <label class="field-label" for="party-title-input">Party Name (Optional)</label>
+          <label class="field-label" for="hub-player-name">Your Name or Gamertag</label>
+          <input type="text" id="hub-player-name" placeholder="Type your name..." maxlength="15" />
+        </div>
+
+        <div>
+          <label class="field-label" for="party-title-input">Arena Name (Optional)</label>
           <input type="text" id="party-title-input" placeholder="e.g. Friday Night Blitz Arena" maxlength="28" />
         </div>
 
@@ -1443,9 +1504,9 @@
           </div>
         </div>
 
-        <button type="button" id="create-party-btn" class="btn-pro" style="width:100%; padding:13px; font-size:15px; border-radius:11px;">+ Create Party</button>
+        <button type="button" id="create-party-btn" class="btn-pro" style="width:100%; padding:13px; font-size:15px; border-radius:11px;">+ Create Arena</button>
 
-        <div style="border-top:1px solid rgba(148,163,184,0.18); padding-top:14px;">
+        <div style="border-top:1px solid rgba(148,163,184,0.18); padding-top:12px;">
           <label class="field-label" for="join-code-input">Have a 6-Character Code?</label>
           <div class="code-join-row">
             <input type="text" id="join-code-input" placeholder="ABC123" maxlength="6" />
@@ -1455,19 +1516,33 @@
         </div>
       </div>
 
-      <div class="hub-card" style="min-height:340px;">
+      <div class="hub-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <span style="font-size:16px; font-weight:900; color:#f8fafc;">🌐 Public Parties</span>
+          <span style="font-size:16px; font-weight:900; color:#f8fafc;">🏟️ Active Lobbies</span>
           <span id="public-rooms-count" style="font-size:12px; font-weight:800; color:#60a5fa;">0 Live</span>
         </div>
 
         <div id="public-rooms-empty" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
-          <div style="font-size:14px; font-weight:800; color:#94a3b8; margin-bottom:4px;">No public parties live right now</div>
-          <div style="font-size:12px;">Click <strong>+ Create Party</strong> on the left to start the first room!</div>
+          <div style="font-size:14px; font-weight:800; color:#94a3b8; margin-bottom:4px;">No active arenas yet</div>
+          <div style="font-size:12px;">Enter your name and click <strong>+ Create Arena</strong> on the left to start one!</div>
         </div>
 
         <div id="public-rooms-list" style="display:flex; flex-direction:column; gap:10px;"></div>
       </div>
+    </div>
+  </div>
+
+  <div id="private-code-modal" class="hidden">
+    <div class="private-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:13px; font-weight:900; color:#fbbf24; letter-spacing:0.6px;">🔒 PRIVATE ARENA</span>
+        <button type="button" id="private-modal-close" class="secondary" style="padding:4px 9px; font-size:12px;">✕</button>
+      </div>
+      <div id="private-modal-title" style="font-size:17px; font-weight:900; color:#f8fafc;">Enter Party Code</div>
+      <div style="font-size:12.5px; color:#94a3b8;">This lobby is private. Enter the 6-character invite code from the host to join.</div>
+      <input type="text" id="private-modal-input" class="modal-code-input" placeholder="ABC123" maxlength="6" autocomplete="off" />
+      <div id="private-modal-err" style="color:#f87171; font-size:12px; font-weight:700;" class="hidden"></div>
+      <button type="button" id="private-modal-submit" class="btn-pro" style="width:100%; padding:11px; font-size:14px; border-radius:10px;">Unlock & Enter →</button>
     </div>
   </div>
 
@@ -3636,6 +3711,34 @@
     (function () {
       let selectedPublic = true;
       let activeRoomCode = null;
+      let pendingPrivateRoomId = null;
+
+      const hubNameInput = document.getElementById("hub-player-name");
+      const arenaNameInput = document.getElementById("player-name");
+
+      if (hubNameInput && arenaNameInput) {
+        hubNameInput.addEventListener("input", () => {
+          arenaNameInput.value = hubNameInput.value;
+        });
+        arenaNameInput.addEventListener("input", () => {
+          hubNameInput.value = arenaNameInput.value;
+        });
+      }
+
+      function requireHubName() {
+        const val = hubNameInput ? hubNameInput.value.trim() : "";
+        if (!val) {
+          if (hubNameInput) {
+            hubNameInput.classList.add("name-required-error");
+            hubNameInput.placeholder = "⚠️ Enter your name first!";
+            hubNameInput.focus();
+            setTimeout(() => hubNameInput.classList.remove("name-required-error"), 1600);
+          }
+          return null;
+        }
+        if (arenaNameInput) arenaNameInput.value = val;
+        return val;
+      }
 
       const visPubBtn = document.getElementById("vis-public-btn");
       const visPrivBtn = document.getElementById("vis-private-btn");
@@ -3660,9 +3763,56 @@
         setTimeout(() => errEl.classList.add("hidden"), 3500);
       }
 
+      const privateModal = document.getElementById("private-code-modal");
+      const privateModalInput = document.getElementById("private-modal-input");
+      const privateModalErr = document.getElementById("private-modal-err");
+      const privateModalTitle = document.getElementById("private-modal-title");
+
+      function openPrivateModal(room) {
+        if (!requireHubName()) return;
+        pendingPrivateRoomId = room.roomId;
+        if (privateModalTitle) privateModalTitle.textContent = `Join "${room.title}"`;
+        if (privateModalInput) privateModalInput.value = "";
+        if (privateModalErr) privateModalErr.classList.add("hidden");
+        if (privateModal) privateModal.classList.remove("hidden");
+        setTimeout(() => { if (privateModalInput) privateModalInput.focus(); }, 40);
+      }
+
+      function closePrivateModal() {
+        pendingPrivateRoomId = null;
+        if (privateModal) privateModal.classList.add("hidden");
+      }
+
+      const privCloseBtn = document.getElementById("private-modal-close");
+      if (privCloseBtn) privCloseBtn.onclick = closePrivateModal;
+      if (privateModal) {
+        privateModal.onclick = (e) => {
+          if (e.target.id === "private-code-modal") closePrivateModal();
+        };
+      }
+
+      const privSubmitBtn = document.getElementById("private-modal-submit");
+      if (privSubmitBtn && privateModalInput) {
+        privSubmitBtn.onclick = () => {
+          const code = privateModalInput.value.trim().toUpperCase();
+          if (!code) {
+            if (privateModalErr) {
+              privateModalErr.textContent = "Please enter the 6-character code.";
+              privateModalErr.classList.remove("hidden");
+            }
+            return;
+          }
+          socket.emit("joinRoomByCode", { code, expectedRoomId: pendingPrivateRoomId });
+        };
+        privateModalInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") privSubmitBtn.click();
+        });
+      }
+
       const createBtn = document.getElementById("create-party-btn");
       if (createBtn) {
         createBtn.onclick = () => {
+          if (!requireHubName()) return;
           const title = document.getElementById("party-title-input")?.value.trim() || "";
           socket.emit("createRoom", { title, isPublic: selectedPublic });
         };
@@ -3672,8 +3822,9 @@
       const joinCodeInput = document.getElementById("join-code-input");
       if (joinCodeBtn && joinCodeInput) {
         joinCodeBtn.onclick = () => {
+          if (!requireHubName()) return;
           const code = joinCodeInput.value.trim().toUpperCase();
-          if (!code) return showHubError("Enter a 6-character party code.");
+          if (!code) return showHubError("Enter a 6-character arena code.");
           socket.emit("joinRoomByCode", { code });
         };
         joinCodeInput.addEventListener("keydown", (e) => {
@@ -3689,7 +3840,6 @@
         };
       }
 
-      // Override copy-invite-btn to include ?room=CODE
       const invBtn = document.getElementById("copy-invite-btn");
       if (invBtn) {
         invBtn.onclick = async () => {
@@ -3717,6 +3867,7 @@
 
       socket.on("roomJoined", ({ code, title, isPublic }) => {
         activeRoomCode = code;
+        closePrivateModal();
         const hub = document.getElementById("party-hub");
         const lobby = document.getElementById("lobby");
         if (hub) hub.classList.add("hidden");
@@ -3741,7 +3892,12 @@
       });
 
       socket.on("roomError", ({ message }) => {
-        showHubError(message || "Could not join party.");
+        if (pendingPrivateRoomId && privateModalErr) {
+          privateModalErr.textContent = message || "Invalid code.";
+          privateModalErr.classList.remove("hidden");
+          return;
+        }
+        showHubError(message || "Could not join arena.");
         const hub = document.getElementById("party-hub");
         const lobby = document.getElementById("lobby");
         if (lobby) lobby.classList.add("hidden");
@@ -3761,25 +3917,40 @@
 
         items.forEach(r => {
           const row = document.createElement("div");
-          row.className = "public-room-row";
+          row.className = `public-room-row${r.isPublic ? "" : " private-row"}`;
 
           const left = document.createElement("div");
           const mins = Math.round((r.initialTimeSeconds || 300) / 60);
           const statusTxt = r.matchStarted ? "🔥 Live Match" : "🟢 Open Lobby";
           const hostTxt = r.proTaken ? `♔ ${r.proName}` : "Open Pro Seat";
+          const badgeHtml = r.isPublic
+            ? `<span class="room-pill-badge" style="margin-left:6px;">🌐 ${r.code}</span>`
+            : `<span class="room-pill-badge private-badge" style="margin-left:6px;">🔒 PRIVATE</span>`;
+
           left.innerHTML = `
-            <div style="font-size:15px; font-weight:900; color:#f8fafc; margin-bottom:4px;">${r.title} <span class="room-pill-badge" style="margin-left:6px;">${r.code}</span></div>
+            <div style="font-size:15px; font-weight:900; color:#f8fafc; margin-bottom:4px;">${r.title} ${badgeHtml}</div>
             <div style="font-size:12px; color:#94a3b8; font-weight:700;">${hostTxt} • ${mins}:00 • ${r.playerCount}/${r.maxBoards} Boards • ${statusTxt}</div>
           `;
 
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "btn-challenger";
+          btn.className = r.isPublic ? "btn-challenger" : "btn-pro";
           btn.style.padding = "9px 16px";
           btn.style.fontSize = "13px";
           btn.style.borderRadius = "10px";
-          btn.textContent = "Enter →";
-          btn.onclick = () => socket.emit("joinRoomByCode", { code: r.code });
+          btn.textContent = r.isPublic ? "Enter →" : "🔒 Code";
+
+          const handleEnter = () => {
+            if (!requireHubName()) return;
+            if (r.isPublic) {
+              socket.emit("joinRoomByCode", { code: r.code });
+            } else {
+              openPrivateModal(r);
+            }
+          };
+
+          btn.onclick = (e) => { e.stopPropagation(); handleEnter(); };
+          row.onclick = handleEnter;
 
           row.appendChild(left);
           row.appendChild(btn);
@@ -3787,7 +3958,6 @@
         });
       });
 
-      // Auto-join if opened via ?room=CODE invite link
       const params = new URLSearchParams(window.location.search || "");
       const urlRoom = params.get("room");
       if (urlRoom) {
