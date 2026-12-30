@@ -8,7 +8,15 @@ const server = http.createServer(app);
 const io = new Server(server, { transports: ['websocket', 'polling'], pingInterval: 10000, pingTimeout: 5000, perMessageDeflate: false });
 
 app.use(express.static('public'));
-app.get('/health', (req, res) => res.status(200).send('ok'));
+app.get('/health', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.status(200).json({
+    status: 'ok',
+    uptimeSec: Math.round(process.uptime()),
+    rooms: rooms.size,
+    online: io.engine ? io.engine.clientsCount : 0
+  });
+});
 
 const MAX_BOARDS = 15;
 const CHAT_TTL_MS = 5 * 60 * 1000;
@@ -81,7 +89,7 @@ function getLegalMovesMap(chess) {
       map[m.from].push({ to: m.to, captured: Boolean(m.captured), promotion: Boolean(m.promotion) });
     }
   }
-  if (legalMovesCache.size > 500) legalMovesCache.clear();
+  if (legalMovesCache.size > 250) legalMovesCache.clear();
   legalMovesCache.set(fen, map);
   return map;
 }
@@ -673,6 +681,14 @@ io.on('connection', (socket) => {
       io.emit('hubPulse', { onlineCount: io.engine ? io.engine.clientsCount : 0, roomCount: rooms.size, tickerMsg: null });
     });
   });
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Guard] Uncaught Exception:', err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Guard] Unhandled Rejection:', reason);
 });
 
 const PORT = process.env.PORT || 3000;
