@@ -4175,6 +4175,8 @@
       }
 
       socket.on("roomJoined", ({ code, title, isPublic }) => {
+        const pcJoin = document.getElementById("player-counter");
+        if (pcJoin) pcJoin.classList.remove("hidden");
         const curName = (document.getElementById("hub-player-name")?.value || document.getElementById("player-name")?.value || "").trim();
         if (curName) socket.emit("setMemberName", { name: curName });
         activeRoomCode = code;
@@ -4194,6 +4196,8 @@
       });
 
       socket.on("leftRoom", () => {
+        const pcLeft = document.getElementById("player-counter");
+        if (pcLeft) pcLeft.classList.add("hidden");
         activeRoomCode = null;
         if (typeof returnSelfToLobby === "function") returnSelfToLobby();
         const lobby = document.getElementById("lobby");
@@ -4512,6 +4516,8 @@
       });
 
       socket.on("kickedFromRoom", () => {
+        const pcKick = document.getElementById("player-counter");
+        if (pcKick) pcKick.classList.add("hidden");
         if (typeof leaveVoiceChat === "function") leaveVoiceChat();
         if (typeof returnSelfToLobby === "function") returnSelfToLobby();
         const lobby = document.getElementById("lobby");
