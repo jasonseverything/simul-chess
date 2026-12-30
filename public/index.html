@@ -2022,28 +2022,43 @@
       if (!activeDrag) return;
       const dx = e.clientX - activeDrag.startX;
       const dy = e.clientY - activeDrag.startY;
-      if (!activeDrag.isDragging && Math.hypot(dx, dy) > 5) {
+      if (!activeDrag.isDragging && Math.hypot(dx, dy) > 4) {
         activeDrag.isDragging = true;
         activeDrag.originSqEl.classList.add('dragging-origin');
         const ghost = document.createElement('div');
         ghost.className = 'floating-drag-piece';
         ghost.style.width = `${activeDrag.sqSize}px`;
         ghost.style.height = `${activeDrag.sqSize}px`;
+        ghost.style.left = '0px';
+        ghost.style.top = '0px';
+        ghost.style.willChange = 'transform';
         ghost.innerHTML = SVG_PIECES[activeDrag.piece];
         document.body.appendChild(ghost);
         activeDrag.ghostEl = ghost;
+        activeDrag.lastOverSq = null;
+        activeDrag.rafPending = false;
       }
       if (activeDrag.isDragging && activeDrag.ghostEl) {
         e.preventDefault();
-        const touchLift = 0;
-        const visualY = e.clientY - touchLift;
-        activeDrag.ghostEl.style.left = `${e.clientX}px`;
-        activeDrag.ghostEl.style.top = `${visualY}px`;
-        document.querySelectorAll('.sq.drag-over').forEach(el => el.classList.remove('drag-over'));
-        const under = document.elementFromPoint(e.clientX, visualY);
-        const targetSq = under ? under.closest('.sq[data-board-id]') : null;
-        if (targetSq && parseInt(targetSq.dataset.boardId, 10) === activeDrag.boardData.id) {
-          targetSq.classList.add('drag-over');
+        activeDrag.latestX = e.clientX;
+        activeDrag.latestY = e.clientY;
+        if (!activeDrag.rafPending) {
+          activeDrag.rafPending = true;
+          requestAnimationFrame(() => {
+            if (!activeDrag || !activeDrag.ghostEl) return;
+            activeDrag.rafPending = false;
+            const cx = activeDrag.latestX;
+            const cy = activeDrag.latestY;
+            activeDrag.ghostEl.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%) scale(1.12)`;
+            const under = document.elementFromPoint(cx, cy);
+            const targetSq = under ? under.closest('.sq[data-board-id]') : null;
+            const validTarget = (targetSq && parseInt(targetSq.dataset.boardId, 10) === activeDrag.boardData.id) ? targetSq : null;
+            if (validTarget !== activeDrag.lastOverSq) {
+              if (activeDrag.lastOverSq) activeDrag.lastOverSq.classList.remove('drag-over');
+              if (validTarget) validTarget.classList.add('drag-over');
+              activeDrag.lastOverSq = validTarget;
+            }
+          });
         }
       }
     }, { passive: false });
