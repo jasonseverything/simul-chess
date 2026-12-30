@@ -4174,6 +4174,18 @@
         };
       }
 
+            const hubObserverTarget = document.getElementById("party-hub");
+      const pcObserverTarget = document.getElementById("player-counter");
+      function syncPlayerCounterVis() {
+        if (!hubObserverTarget || !pcObserverTarget) return;
+        const inLobbyHub = !hubObserverTarget.classList.contains("hidden");
+        pcObserverTarget.classList.toggle("hidden", inLobbyHub);
+      }
+      if (hubObserverTarget && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncPlayerCounterVis).observe(hubObserverTarget, { attributes: true, attributeFilter: ["class"] });
+      }
+      syncPlayerCounterVis();
+
       socket.on("roomJoined", ({ code, title, isPublic }) => {
         const pcJoin = document.getElementById("player-counter");
         if (pcJoin) pcJoin.classList.remove("hidden");
