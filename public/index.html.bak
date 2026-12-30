@@ -1417,6 +1417,7 @@
       border-color: #3b82f6;
       color: #f8fafc;
     }
+    #pro-roster-modal:not(.hidden) { display: flex; }
   </style>
 </head>
 <body>
@@ -3992,6 +3993,8 @@
       }
 
       socket.on("roomJoined", ({ code, title, isPublic }) => {
+        const curName = (document.getElementById("hub-player-name")?.value || document.getElementById("player-name")?.value || "").trim();
+        if (curName) socket.emit("setMemberName", { name: curName });
         activeRoomCode = code;
         closePrivateModal();
         const hub = document.getElementById("party-hub");
@@ -4114,7 +4117,7 @@
     })();
   </script>
 
-  <div id="pro-roster-modal" class="hidden" style="position:fixed; inset:0; z-index:520; background:rgba(6,10,20,0.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div id="pro-roster-modal" class="hidden" style="position:fixed; inset:0; z-index:520; background:rgba(6,10,20,0.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
     <div style="width:100%; max-width:440px; max-height:80dvh; background:linear-gradient(180deg, rgba(30,41,59,0.98) 0%, rgba(15,23,42,0.99) 100%); border:1px solid #475569; border-radius:18px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <span style="font-size:15px; font-weight:900; color:#f8fafc;">👥 Room Roster (<span id="roster-total-count">0</span>)</span>
@@ -4207,6 +4210,7 @@
       }
 
       socket.on("stateUpdate", (st) => {
+        if (st) latestState = st;
         const btn = document.getElementById("pro-roster-btn");
         if (btn && st) {
           const amHost = isRoomHost(st);

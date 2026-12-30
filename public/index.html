@@ -4183,13 +4183,37 @@
           row.appendChild(left);
 
           if (amHost && m.id !== socket.id) {
+            const actions = document.createElement("div");
+            actions.style.cssText = "display:inline-flex; align-items:center; gap:5px; flex-shrink:0;";
+
+            const chatMuteBtn = document.createElement("button");
+            chatMuteBtn.type = "button";
+            chatMuteBtn.className = m.chatMuted ? "danger" : "secondary";
+            chatMuteBtn.style.cssText = "padding:5px 8px; font-size:11px;";
+            chatMuteBtn.title = m.chatMuted ? "Unmute Chat" : "Mute Chat";
+            chatMuteBtn.textContent = m.chatMuted ? "💬 Unmute" : "💬 Mute";
+            chatMuteBtn.onclick = () => socket.emit("toggleMemberMute", { targetId: m.id, type: "chat" });
+            actions.appendChild(chatMuteBtn);
+
+            const voiceMuteBtn = document.createElement("button");
+            voiceMuteBtn.type = "button";
+            voiceMuteBtn.className = m.voiceMuted ? "danger" : "secondary";
+            voiceMuteBtn.style.cssText = "padding:5px 8px; font-size:11px;";
+            voiceMuteBtn.title = m.voiceMuted ? "Unmute Voice" : "Mute Voice";
+            voiceMuteBtn.textContent = m.voiceMuted ? "🎙️ Unmute" : "🎙️ Mute";
+            voiceMuteBtn.onclick = () => socket.emit("toggleMemberMute", { targetId: m.id, type: "voice" });
+            actions.appendChild(voiceMuteBtn);
+
             const kBtn = document.createElement("button");
             kBtn.type = "button";
             kBtn.className = "danger";
-            kBtn.style.cssText = "padding:5px 10px; font-size:11.5px; flex-shrink:0;";
+            kBtn.style.cssText = "padding:5px 8px; font-size:11px;";
+            kBtn.title = "Kick from Room";
             kBtn.textContent = "🚫 Kick";
             kBtn.onclick = () => socket.emit("kickMember", { targetId: m.id });
-            row.appendChild(kBtn);
+            actions.appendChild(kBtn);
+
+            row.appendChild(actions);
           }
 
           rosterListEl.appendChild(row);
@@ -4228,6 +4252,20 @@
         const btn = document.getElementById("pro-roster-btn");
         if (btn) btn.classList.add("hidden");
         if (rosterModal) rosterModal.classList.add("hidden");
+      });
+
+      socket.on("voiceForceMuted", ({ message }) => {
+        if (typeof leaveVoiceChat === "function") leaveVoiceChat();
+        const el = document.getElementById("chat-rate-warn");
+        if (el) {
+          el.textContent = message || "🔇 You were voice-muted by the host.";
+          el.classList.remove("hidden");
+          setTimeout(() => el.classList.add("hidden"), 3200);
+        }
+        const chatDrawerEl = document.getElementById("chat-drawer");
+        if (chatDrawerEl && chatDrawerEl.classList.contains("hidden")) {
+          chatDrawerEl.classList.remove("hidden");
+        }
       });
 
       socket.on("kickedFromRoom", () => {

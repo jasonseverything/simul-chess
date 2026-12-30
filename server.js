@@ -45,6 +45,8 @@ function createRoom({ title, isPublic }) {
     clients: new Set(),
     memberNames: new Map(), // socketId -> string
     bannedIds: new Set(),
+    mutedChatIds: new Set(),
+    mutedVoiceIds: new Set(),
     voicePeers: new Map(),
     emptySince: null
   };
@@ -107,7 +109,7 @@ function getPublicRoomState(room) {
       const isPro = cid === room.proSocketId;
       const role = isPro ? 'pro' : (board ? 'challenger' : 'spectator');
       const name = isPro ? room.proName : (board ? board.challengerName : (room.memberNames.get(cid) || 'Guest'));
-      return { id: cid, name, role, isHost: cid === room.hostSocketId, boardId: board ? board.id : null };
+      return { id: cid, name, role, isHost: cid === room.hostSocketId, chatMuted: room.mutedChatIds.has(cid), voiceMuted: room.mutedVoiceIds.has(cid), boardId: board ? board.id : null };
     }),
     boards: room.boards.map(b => ({
       id: b.id,
@@ -323,6 +325,32 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('toggleMemberMute', ({ targetId, type } = {}) => {
+    const room = getSocketRoom(socket);
+    if (!room || socket.id !== room.hostSocketId) return;
+    if (!targetId || targetId === socket.id || !room.clients.has(targetId)) return;
+
+    if (type === 'chat') {
+      if (room.mutedChatIds.has(targetId)) room.mutedChatIds.delete(targetId);
+      else room.mutedChatIds.add(targetId);
+    } else if (type === 'voice') {
+      if (room.mutedVoiceIds.has(targetId)) {
+        room.mutedVoiceIds.delete(targetId);
+      } else {
+        room.mutedVoiceIds.add(targetId);
+        if (room.voicePeers.delete(targetId)) {
+          io.to(room.code).emit('voicePeerLeft', targetId);
+          broadcastVoiceRoster(room);
+        }
+        const targetSocket = io.sockets.sockets.get(targetId);
+        if (targetSocket) {
+          targetSocket.emit('voiceForceMuted', { message: '🔇 You were voice-muted by the host.' });
+        }
+      }
+    }
+    io.to(room.code).emit('stateUpdate', getPublicRoomState(room));
+  });
+
   socket.on('leaveRoom', () => {
     leaveCurrentRoom(socket);
     socket.emit('leftRoom');
@@ -478,6 +506,10 @@ io.on('connection', (socket) => {
 
     const room = getSocketRoom(socket);
     if (!room) return;
+    if (room.mutedChatIds.has(socket.id)) {
+      socket.emit('chatRateLimited', { message: '🔇 You were chat-muted by the host.' });
+      return;
+    }
     room.memberNames.set(socket.id, cleanSender);
     pruneChatHistory(room);
     room.chatHistory.push(msgObj);
@@ -488,6 +520,10 @@ io.on('connection', (socket) => {
   socket.on('voiceJoin', ({ name, roleTag } = {}) => {
     const room = getSocketRoom(socket);
     if (!room) return;
+    if (room.mutedVoiceIds.has(socket.id)) {
+      socket.emit('voiceForceMuted', { message: '🔇 You were voice-muted by the host.' });
+      return;
+    }
     const cleanName = String(name || '').trim().slice(0, 18);
     if (!cleanName) return;
     const validTag = ['pro', 'challenger', 'spectator'].includes(roleTag) ? roleTag : 'spectator';
