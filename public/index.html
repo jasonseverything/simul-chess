@@ -1700,7 +1700,7 @@
               </div>
               <p class="role-box-desc">Take Black on your own board, outplay the host, and watch the rest of the room live.</p>
               <div class="role-perks">
-                <span class="perk-chip">♟️ Own Separate Board</span>
+                <span class="perk-chip">Own Separate Board</span>
                 <span class="perk-chip">📺 Watch Other Boards</span>
               </div>
               <button type="button" id="join-challenger-btn" class="btn-challenger role-action-btn">Join Arena</button>
@@ -2686,7 +2686,7 @@
       meta.className = 'chat-msg-meta';
       const nameSpan = document.createElement('span');
       nameSpan.className = `chat-name-${msg.roleTag}`;
-      nameSpan.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}` : msg.sender;
+      nameSpan.textContent = msg.roleTag === 'pro' ? `${msg.sender}` : msg.sender;
       const timeSpan = document.createElement('span');
       timeSpan.className = 'chat-time';
       timeSpan.textContent = new Date(msgTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -2719,7 +2719,7 @@
       badge.className = `chat-name-${msg.roleTag}`;
       badge.style.fontWeight = '800';
       badge.style.flexShrink = '0';
-      badge.textContent = msg.roleTag === 'pro' ? `♔ ${msg.sender}:` : `${msg.sender}:`;
+      badge.textContent = msg.roleTag === 'pro' ? `${msg.sender}:` : `${msg.sender}:`;
       const txt = document.createElement('span');
       txt.style.overflow = 'hidden';
       txt.style.textOverflow = 'ellipsis';
@@ -3463,9 +3463,9 @@
         return;
       }
       if (!prevLobbySnapshot.proTaken && snap.proTaken) {
-        el.textContent = `♔ ${snap.proName} claimed THE PRO seat!`;
+        el.textContent = `${snap.proName} claimed THE PRO seat!`;
       } else if (prevLobbySnapshot.proTaken && !snap.proTaken) {
-        el.textContent = `♔ THE PRO seat is now open!`;
+        el.textContent = `THE PRO seat is now open!`;
       } else if (!prevLobbySnapshot.matchStarted && snap.matchStarted) {
         el.textContent = `🔥 Clocks started! ${snap.proName} vs ${snap.names.length} challengers is LIVE!`;
       } else if (snap.names.length > prevLobbySnapshot.names.length) {
