@@ -1539,7 +1539,7 @@
           <option value="blue">🎨 Blue</option>
           <option value="wood">🎨 Wood</option>
         </select>
-        <button type="button" id="mobile-arrow-btn" class="secondary hidden" title="Draw Arrows"><span class="btn-piece-icon" id="mobile-arrow-icon"></span><span>Move</span></button>
+        <button type="button" id="mobile-arrow-btn" class="secondary hidden" title="Draw Arrows">Move</button>
         <button id="chat-toggle-btn" class="secondary" title="Open Room Chat">💬 Chat <span id="chat-unread" class="chat-badge hidden">0</span></button>
         <button type="button" id="voice-join-btn" class="secondary" title="Join Room Voice Chat">🎙️ Voice</button>
         <div id="voice-active-controls" class="voice-active-pill hidden">
@@ -1898,11 +1898,7 @@
     function updateMobileArrowBtnUI() {
       if (!mobileArrowBtn) return;
       mobileArrowBtn.classList.toggle('active-preset', mobileArrowMode);
-      if (mobileArrowMode) {
-        mobileArrowBtn.innerHTML = `<span class="btn-piece-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg></span><span>Arrows</span>`;
-      } else {
-        mobileArrowBtn.innerHTML = `<span class="btn-piece-icon">${SVG_PIECES.N}</span><span>Move</span>`;
-      }
+      mobileArrowBtn.textContent = mobileArrowMode ? 'Arrows' : 'Move';
     }
     if (mobileArrowBtn) {
       mobileArrowBtn.onclick = () => {
