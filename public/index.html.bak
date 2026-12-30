@@ -1395,12 +1395,12 @@
         min-height: 0;
         overflow: hidden;
       }
-      #party-hub .hub-card:first-child {
+      #party-hub > .hub-grid > div:first-child > .hub-card:first-child {
         flex: 1;
         justify-content: space-between;
         overflow-y: auto;
       }
-      #party-hub .hub-card:last-child {
+      #party-hub > .hub-grid > .hub-card:last-child {
         height: 100%;
         justify-content: space-between;
         overflow-y: auto;

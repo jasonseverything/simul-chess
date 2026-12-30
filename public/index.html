@@ -1466,6 +1466,18 @@
     }
     #pro-roster-modal:not(.hidden) { display: flex; }
     #pro-roster-list svg { width: 13px; height: 13px; }
+
+    .hub-svg-piece svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.55)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.65));
+    }
+    .hub-svg-piece[data-piece="K"] svg {
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+    }
+    .hub-svg-piece[data-piece="p"] svg {
+      filter: drop-shadow(0 0 9px rgba(96, 165, 250, 0.85)) drop-shadow(0 0 2px rgba(226, 232, 240, 0.9));
+    }
   </style>
 </head>
 <body>
@@ -1563,7 +1575,7 @@
   <div id="party-hub">
     <div class="hub-grid">
       <div style="display:flex; flex-direction:column; gap:12px; min-height:0; height:100%;">
-        <div class="hub-card" style="flex:1; justify-content:space-between; padding:18px 20px; gap:10px; overflow-y:auto;">
+        <div class="hub-card" style="flex:1; justify-content:flex-start; padding:18px 20px; gap:12px; overflow-y:auto;">
           <div style="display:flex; flex-direction:column; gap:6px;">
             <div class="live-pill"><span class="live-dot"></span><span>MULTIBOARD CHESS ARENA</span></div>
             <h1 class="arena-title" style="font-size:25px; margin:0;">Host or Join an Arena.</h1>
@@ -1629,8 +1641,8 @@
             </div>
           </div>
 
-          <div id="public-rooms-empty" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
-            <div style="display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;"><span class="hub-svg-piece" data-piece="K" style="width:28px; height:28px; display:inline-flex;"></span><span style="font-size:16px; font-weight:900; color:#64748b;">VS</span><span class="hub-svg-piece" data-piece="p" style="width:26px; height:26px; display:inline-flex;"></span></div>
+          <div id="public-rooms-empty" style="flex:1 1 auto; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
+            <div style="display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;"><span class="hub-svg-piece" data-piece="K" style="width:36px; height:36px; display:inline-flex;"></span><span style="font-size:15px; font-weight:900; color:#94a3b8; letter-spacing:1px;">VS</span><span class="hub-svg-piece" data-piece="p" style="width:34px; height:34px; display:inline-flex;"></span></div>
             <div style="font-size:15px; font-weight:800; color:#f8fafc; margin-bottom:4px;">No active arenas yet</div>
             <div style="font-size:12.5px; color:#94a3b8; max-width:340px;">Enter your name on the left and click <strong>+ Create Arena</strong> to open a Public or Private room!</div>
           </div>
