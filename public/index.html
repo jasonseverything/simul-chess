@@ -1465,6 +1465,7 @@
       color: #f8fafc;
     }
     #pro-roster-modal:not(.hidden) { display: flex; }
+    #pro-roster-list svg { width: 13px; height: 13px; }
   </style>
 </head>
 <body>
@@ -1561,8 +1562,8 @@
 
   <div id="party-hub">
     <div class="hub-grid">
-      <div style="display:flex; flex-direction:column; gap:14px; min-height:0; height:100%;">
-        <div class="hub-card" style="justify-content:flex-start; padding:20px; gap:12px;">
+      <div style="display:flex; flex-direction:column; gap:12px; min-height:0; height:100%;">
+        <div class="hub-card" style="flex:1; justify-content:space-between; padding:18px 20px; gap:10px; overflow-y:auto;">
           <div style="display:flex; flex-direction:column; gap:6px;">
             <div class="live-pill"><span class="live-dot"></span><span>MULTIBOARD CHESS ARENA</span></div>
             <h1 class="arena-title" style="font-size:25px; margin:0;">Host or Join an Arena.</h1>
@@ -1570,9 +1571,9 @@
           </div>
 
           <div class="role-perks" style="margin:2px 0;">
-            <span class="perk-chip">♔ 1 Pro vs. Room</span>
+            <span class="perk-chip" style="display:inline-flex; align-items:center; gap:5px;"><span class="hub-svg-piece" data-piece="K" style="width:14px; height:14px; display:inline-flex;"></span> 1 Pro vs. Room</span>
             <span class="perk-chip">⚡ Live Premoves</span>
-            <span class="perk-chip">🎙️ Voice & Chat</span>
+            <span class="perk-chip">🎙️ Voice &amp; Chat</span>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:5px;">
@@ -1582,7 +1583,7 @@
 
           <div style="display:flex; flex-direction:column; gap:5px;">
             <label class="field-label" for="party-title-input" style="margin:0;">Arena Name (Optional)</label>
-            <input type="text" id="party-title-input" placeholder="e.g. jason's diddy cage" maxlength="28" />
+            <input type="text" id="party-title-input" placeholder="e.g. Friday Night Blitz Arena" maxlength="28" />
           </div>
 
           <div style="display:flex; flex-direction:column; gap:5px;">
@@ -1596,7 +1597,7 @@
           <button type="button" id="create-party-btn" class="btn-pro" style="width:100%; padding:12px; font-size:15px; border-radius:11px;">+ Create Arena</button>
         </div>
 
-        <div class="hub-card" style="flex-shrink:0; padding:16px 20px; gap:8px;">
+        <div class="hub-card" style="flex-shrink:0; padding:14px 20px; gap:8px;">
           <label class="field-label" for="join-code-input" style="margin:0;">Have a 6-Character Invite Code?</label>
           <div class="code-join-row">
             <input type="text" id="join-code-input" placeholder="ABC123" maxlength="6" />
@@ -1629,7 +1630,7 @@
           </div>
 
           <div id="public-rooms-empty" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 16px; color:#64748b; border:1px dashed rgba(148,163,184,0.22); border-radius:14px;">
-            <div style="font-size:26px; margin-bottom:6px;">♔ ⚔️ ♟️</div>
+            <div style="display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;"><span class="hub-svg-piece" data-piece="K" style="width:28px; height:28px; display:inline-flex;"></span><span style="font-size:16px; font-weight:900; color:#64748b;">VS</span><span class="hub-svg-piece" data-piece="p" style="width:26px; height:26px; display:inline-flex;"></span></div>
             <div style="font-size:15px; font-weight:800; color:#f8fafc; margin-bottom:4px;">No active arenas yet</div>
             <div style="font-size:12.5px; color:#94a3b8; max-width:340px;">Enter your name on the left and click <strong>+ Create Arena</strong> to open a Public or Private room!</div>
           </div>
@@ -2831,8 +2832,8 @@
         chip.appendChild(wave);
 
         const label = document.createElement('span');
-        const prefix = peer.roleTag === 'pro' ? '♔ ' : '';
-        label.textContent = isSelf ? `${prefix}${peer.name} (You)` : `${prefix}${peer.name}`;
+        if (peer.roleTag === 'pro' && typeof SVG_PIECES !== 'undefined') { const ic = document.createElement('span'); ic.style.cssText = 'width:13px;height:13px;display:inline-flex;margin-right:4px;'; ic.innerHTML = SVG_PIECES['K']; chip.insertBefore(ic, label); }
+        label.textContent = isSelf ? `${peer.name} (You)` : peer.name;
         chip.appendChild(label);
 
         if (!isSelf) {
@@ -3925,6 +3926,16 @@
       let activeRoomCode = null;
       let pendingPrivateRoomId = null;
 
+
+      function hydrateSvgPieces(root) {
+        if (typeof SVG_PIECES === "undefined") return;
+        (root || document).querySelectorAll(".hub-svg-piece, .inline-svg-piece").forEach(el => {
+          const pKey = el.dataset.piece;
+          if (pKey && SVG_PIECES[pKey]) el.innerHTML = SVG_PIECES[pKey];
+        });
+      }
+      hydrateSvgPieces(document);
+
       const hubNameInput = document.getElementById("hub-player-name");
       const arenaNameInput = document.getElementById("player-name");
 
@@ -4148,7 +4159,7 @@
           const left = document.createElement("div");
           const mins = Math.round((r.initialTimeSeconds || 300) / 60);
           const statusTxt = r.matchStarted ? "🔥 Live Match" : "🟢 Open Lobby";
-          const hostTxt = r.proTaken ? `♔ ${r.proName}` : "Open Pro Seat";
+          const hostTxt = r.proTaken ? `<span class="inline-svg-piece" data-piece="K" style="width:13px; height:13px; display:inline-flex; vertical-align:-2px; margin-right:3px;"></span>${r.proName}` : "Open Pro Seat";
           const badgeHtml = r.isPublic
             ? `<span class="room-pill-badge" style="margin-left:6px;">🌐 ${r.code}</span>`
             : `<span class="room-pill-badge private-badge" style="margin-left:6px;">🔒 PRIVATE</span>`;
@@ -4182,6 +4193,7 @@
           row.appendChild(btn);
           listEl.appendChild(row);
         });
+        hydrateSvgPieces(listEl);
       });
 
       const params = new URLSearchParams(window.location.search || "");
@@ -4275,7 +4287,7 @@
           const roleBadge = document.createElement("span");
           const badgeColor = m.role === "pro" ? "#fbbf24" : (m.role === "challenger" ? "#60a5fa" : "#94a3b8");
           roleBadge.style.cssText = `font-size:11px; font-weight:800; color:${badgeColor}; background:rgba(30,41,59,0.9); border:1px solid #334155; padding:2px 7px; border-radius:999px;`;
-          roleBadge.textContent = m.role === "pro" ? "♔ PRO" : (m.role === "challenger" ? `♟️ Board #${(m.boardId ?? 0) + 1}` : "👁️ Spectator");
+          roleBadge.innerHTML = m.role === "pro" ? `<span style="display:inline-flex;align-items:center;gap:4px;">${SVG_PIECES['K']} PRO</span>` : (m.role === "challenger" ? `<span style="display:inline-flex;align-items:center;gap:4px;">${SVG_PIECES['p']} Board #${(m.boardId ?? 0) + 1}</span>` : "👁️ Spectator");
           left.appendChild(roleBadge);
 
           row.appendChild(left);
